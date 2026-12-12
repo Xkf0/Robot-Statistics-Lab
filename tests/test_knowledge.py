@@ -31,7 +31,7 @@ class Knowledge(unittest.TestCase):
                     if name and not (KNOWLEDGE/'images'/name).is_file():
                         missing.append(name)
         self.assertEqual(missing,[])
-        self.assertEqual(len(list((KNOWLEDGE/'images').iterdir())),410)
+        self.assertEqual(len(list((KNOWLEDGE/'images').iterdir())),416)
         self.assertTrue((KNOWLEDGE/'renderer'/'mnemo-renderer.js').is_file())
         self.assertTrue((KNOWLEDGE/'renderer'/'mnemo-renderer.css').is_file())
         self.assertTrue((KNOWLEDGE/'renderer'/'katex'/'katex.min.js').is_file())
@@ -57,3 +57,18 @@ class Knowledge(unittest.TestCase):
             self.assertIn(b['parent'],nodes)
             self.assertTrue(set(b['related'])<=nodes)
             self.assertNotIn(b['parent'],b['related'])
+
+    def test_editorial_inline_images_and_records(self):
+        import re
+        records=json.loads((KNOWLEDGE/'data'/'mathProblems.json').read_text(encoding='utf-8'))['records']
+        report=json.loads((KNOWLEDGE/'data'/'editorial-progress.json').read_text(encoding='utf-8'))
+        self.assertEqual(report['edited'], len(records))
+        self.assertEqual({x['id'] for x in report['records']}, {str(x['id']) for x in records})
+        self.assertEqual(report['missingInlineImages'], [])
+        for record in records:
+            self.assertEqual(record['editorialStatus'], 'edited-pending-review')
+            self.assertTrue(record['latexSolutionText'].strip())
+            for field in ('latexTitle','latexSolutionText','latexSummary'):
+                for name in re.findall(r'!\\[[^\\]\\n]*\\]\\(([^)\\n]+)\\)',record.get(field) or ''):
+                    if not name.startswith(('http://','https://')):
+                        self.assertTrue((KNOWLEDGE/'images'/name).is_file(), (record['id'],name))

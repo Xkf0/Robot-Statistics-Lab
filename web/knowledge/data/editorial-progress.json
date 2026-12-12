@@ -680,12 +680,31 @@
     }
   ],
   "inlineImageReferences": 59,
-  "missingInlineImages": [
-    "e4493b7c-d2ab-4eb9-927b-45a54fed649d.png",
-    "7f727fbc-dbe5-47a3-bed4-d0994f8e6032.png",
-    "0175422b-8482-4ef5-9236-87eb4ae28bda.png",
-    "40e52ef6-0849-45f7-abcd-955192266b5b.jpg",
-    "fa3ea4eb-0c07-4b7c-97ca-a2121816c46b.png",
-    "673bc01f-8c75-4e17-81cf-8b989e95df8b.jpg"
+  "missingInlineImages": [],
+  "restoredImages": [
+    {
+      "file": "0175422b-8482-4ef5-9236-87eb4ae28bda.png",
+      "sha": "b61c695edc38ad72ef3e32c7c5cb3472680edd72"
+    },
+    {
+      "file": "40e52ef6-0849-45f7-abcd-955192266b5b.jpg",
+      "sha": "b4afe52660fd2060a00a563521383be55f1bd85b"
+    },
+    {
+      "file": "673bc01f-8c75-4e17-81cf-8b989e95df8b.jpg",
+      "sha": "68836875dcbaa068fa0c308df1fa808f0e0c7e91"
+    },
+    {
+      "file": "7f727fbc-dbe5-47a3-bed4-d0994f8e6032.png",
+      "sha": "49fa3f09d77baea094d0bcb6f63918b8c780464d"
+    },
+    {
+      "file": "e4493b7c-d2ab-4eb9-927b-45a54fed649d.png",
+      "sha": "79f1ba4fe85f87831492ecc383cd4cb762f8c3a4"
+    },
+    {
+      "file": "fa3ea4eb-0c07-4b7c-97ca-a2121816c46b.png",
+      "sha": "4d36ef37c76a6b2bb5f106324ef4ecebc92991f0"
+    }
   ]
 }
