@@ -1,13 +1,62 @@
 name: Statistical tests
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      article_ids:
+        description: 'Space-separated article IDs; empty means full visual regression'
+        required: false
+        type: string
+concurrency:
+  group: statistical-tests-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
 jobs:
   test:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -p 'test_*.py' -v
       - run: python tests/http_smoke.py
+      - run: python -m pip install playwright
+      - name: Identify Playwright version
+        id: playwright
+        run: echo "version=$(python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: browser-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+      - run: python -m playwright install-deps chromium
+      - if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: python -m playwright install chromium
+      - name: Render knowledge articles
+        env:
+          ARTICLE_IDS: ${{ inputs.article_ids }}
+          BASE_SHA: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [[ -n "$ARTICLE_IDS" ]]; then
+            read -r -a ids <<< "$ARTICLE_IDS"
+            python tests/knowledge_render.py --ids "${ids[@]}"
+          elif [[ "$EVENT_NAME" == "push" && -n "$BASE_SHA" && "$BASE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            python tests/knowledge_render.py --base "$BASE_SHA"
+          else
+            python tests/knowledge_render.py --all
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: knowledge-render-screenshots
+          path: artifacts/knowledge

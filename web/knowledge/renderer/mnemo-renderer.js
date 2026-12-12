@@ -173,6 +173,7 @@ function _mdInlineHtml(s, ctx) {
   s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
   s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function(_, txt, url) {
+    if (/^knowledge:[0-9]+(?:\.[0-9]+)?$/.test(url)) { var rid=url.slice(10); return '<a class="knowledge-ref" href="#knowledge-'+rid+'" data-knowledge-record="'+rid+'">'+txt+'</a>'; }
     if (!/^https?:\/\//i.test(url)) return '[' + txt + '](' + url + ')';
     return '<a href="' + url + '" target="_blank" rel="noopener">' + txt + '</a>';
   });
@@ -805,14 +806,138 @@ function _mvHypocycloid(c, id) {
 function _mnemoVizHtml(body) {
   var c;
   try { c = JSON.parse(body); } catch (e) { return ''; }
-  if (!c || ['wilson', 'mcnemar', 'logistic', 'gee', 'pearson', 'exact', 'likelihood', 'permute', 'rule', 'ellipse', 'hypocycloid'].indexOf(String(c.type)) < 0) return '';
+  if (!c || ['wilson', 'mcnemar', 'logistic', 'gee', 'pearson', 'exact', 'likelihood', 'permute', 'rule', 'ellipse', 'hypocycloid', 'odds_delta', 'sample_se', 'score_curve', 'score_n', 'bernoulli_moments', 'binomial_normal', 'likelihood_curve', 'normal_threshold', 'chi_square_density', 'knowledge_chain', 'gee_weight', 'gradient_balance', 'parallel_estimation', 'score_pearson', 'pearson_blocks', 'rn_mass', 'coin_mapping'].indexOf(String(c.type)) < 0) return '';
   var id = 'mnemo-viz-' + (++_mvSeq);
   _mvReg[id] = JSON.parse(JSON.stringify(c));
   setTimeout(function () { var el = document.getElementById(id); if (el) _mnemoVizDraw(el); }, 0);
   return '<div id="' + id + '" class="mnemo-viz" data-type="' + _mvEsc(c.type) + '"><div class="mv-stage"></div><div class="mv-controls"></div><div class="mv-kpis"></div><div class="mv-note"></div></div>';
 }
+
+function _mvTeaching(c,id) {
+  var kind=c.type, W=720,H=350,L=66,R=24,T=35,B=65,w=W-L-R,h=H-T-B;
+  var controls='',note='',kpis='',s='',series=[],bars=false,ymax=1,xmin=0,xmax=1,xlabel='',ylabel='',marks=[],categoryTicks=null,area=null;
+  var teal='#0d9488',orange='#d97706',blue='#2563eb';
+  function value(key,def,min,max){var v=Number(c[key]);return isFinite(v)?Math.max(min,Math.min(max,v)):def;}
+  function slider(key,label,v,min,max,step){controls+='<label class="mv-range"><span><span>'+_mvEsc(label)+'</span><b>'+v+'</b></span><input aria-label="'+_mvEsc(label)+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" oninput="_mvTeachingSet(\''+id+'\',\''+key+'\',this.value,this)"></label>';}
+  function kpi(label,v){kpis+='<div><span>'+_mvEsc(label)+'</span><strong>'+_mvEsc(v)+'</strong></div>';}
+  function curve(fn,a,b,color,label){var pts=[];for(var i=0;i<=300;i++){var x=a+(b-a)*i/300;pts.push([x,fn(x)]);}series.push({pts:pts,color:color,label:label});}
+  function bin(n,p){var a=[];for(var k=0;k<=n;k++){var log=0;for(var j=1;j<=k;j++)log+=Math.log((n-j+1)/j);a.push([k,Math.exp(log+k*Math.log(p)+(n-k)*Math.log1p(-p))]);}return a;}
+  function score(n,a,p){return n*(a-p)*(a-p)/(p*(1-p));}
+  function wilson(n,a,z){var den=1+z*z/n,mid=(a+z*z/(2*n))/den,half=z*Math.sqrt(a*(1-a)/n+z*z/(4*n*n))/den;return [mid-half,mid+half];}
+  var a=value('a',.925,0.05,.95), n=Math.round(value('n',40,10,200)), q=value('q',.5,.01,.99);
+  if(kind==='odds_delta'){
+    var r=value('r',3.89,1,8);slider('r','每翻倍赔率比 R',r,1,8,.01);slider('q','初始成功概率',q,.01,.99,.01);
+    curve(function(x){return (r-1)*x*(1-x)/(1+(r-1)*x);},0,1,teal,'成功概率增量');
+    ymax=.55;xlabel='初始成功概率 p';ylabel='概率增量';var next=r*q/(1-q+r*q);marks.push([q,next-q]);kpi('初始成功概率',_mvPct(q,1));kpi('翻倍后成功概率',_mvPct(next,1));kpi('增量（百分点）',((next-q)*100).toFixed(2));note='赔率乘以 R 不等于成功概率乘以 R；曲线两端的概率增量趋于零。';
+  }else if(kind==='sample_se'){
+    n=Math.round(value('n',40,10,640));var rho=value('rho',0,0,.3);slider('n','独立或等相关回合数',n,10,640,10);slider('rho','组内相关系数',rho,0,.3,.01);xmin=10;xmax=640;ymax=.32;xlabel='回合数 n';ylabel='标准误';
+    curve(function(x){return .5/Math.sqrt(x);},10,640,teal,'独立回合');
+    curve(function(x){return .5*Math.sqrt((1+(x-1)*rho)/x);},10,640,orange,'等相关回合');
+    var se=.5*Math.sqrt((1+(n-1)*rho)/n);marks.push([n,se]);kpi('标准误',_mvPct(se,2));kpi('等效样本量',(n/(1+(n-1)*rho)).toFixed(1));note='固定边际成功率 50%。等相关模型的方差下限由正相关决定。';
+  }else if(kind==='score_curve'){
+    var z=value('z',1.96,1.645,2.576);slider('a','观测成功比例',a,.05,.95,.005);slider('n','测试次数',n,10,200,10);slider('z','正态临界值',z,1.645,2.576,.001);
+    ymax=15;xlabel='候选成功概率 p';ylabel='得分统计量';curve(function(x){return score(n,a,x);},.001,.999,teal,'得分曲线');
+    curve(function(x){return n*(a-x)*(a-x)/(a*(1-a));},0,1,blue,'Wald 对照');
+    curve(function(){return z*z;},0,1,orange,'临界线');
+    var bounds=wilson(n,a,z);marks.push([bounds[0],z*z],[bounds[1],z*z]);kpi('Wilson 下限',_mvPct(bounds[0],2));kpi('Wilson 上限',_mvPct(bounds[1],2));kpi('临界值',(z*z).toFixed(3));note='纵轴超过 15 的部分截去；得分曲线与水平临界线的两个交点之间为未拒绝的候选值。比例固定的连续演示不要求 n×比例为整数。';
+  }else if(kind==='score_n'){
+    slider('a','固定观测比例',a,.05,.95,.005);slider('n','基准样本量',n,10,200,10);ymax=15;xlabel='候选成功概率 p';ylabel='得分统计量';
+    [1,2,4].forEach(function(m,i){curve(function(x){return score(n*m,a,x);},.001,.999,[teal,blue,orange][i],'n = '+n*m);});
+    curve(function(){return 1.96*1.96;},0,1,'#64748b','95% 阈值');
+    [1,2,4].forEach(function(m){var b=wilson(n*m,a,1.96);kpi('n = '+n*m+' 区间宽度',_mvPct(b[1]-b[0],2));});note='固定观测比例后，得分曲线与样本量成正比；绘图纵轴截于 15。';
+  }else if(kind==='bernoulli_moments'){
+    slider('q','成功概率 p',q,.01,.99,.01);bars=true;series=[{pts:[[0,1-q],[1,q]],color:teal,label:'概率质量'}];xmin=-.5;xmax=1.5;xlabel='二元结果 Y';categoryTicks=[[0,'0'],[1,'1']];ylabel='概率';kpi('期望',q.toFixed(3));kpi('方差',(q*(1-q)).toFixed(4));note='柱高为离散概率；方差由两个结果相对均值的平方偏差加权得到。';
+  }else if(kind==='binomial_normal'){
+    n=Math.round(value('n',40,10,200));slider('n','测试次数 n',n,10,200,10);slider('q','真实成功概率',q,.01,.99,.01);
+    var mu=n*q,sd=Math.sqrt(n*q*(1-q)),pts=bin(n,q);xmin=0;xmax=n;ymax=Math.max.apply(null,pts.map(function(t){return t[1];}))*1.25;bars=true;series=[{pts:pts,color:teal,label:'二项概率质量'}];
+    curve(function(x){return Math.exp(-.5*Math.pow((x-mu)/sd,2))/(Math.sqrt(2*Math.PI)*sd);},0,n,orange,'正态密度近似');xlabel='成功次数 X';ylabel='概率质量 / 密度';kpi('均值',mu.toFixed(2));kpi('标准差',sd.toFixed(2));note='柱表示整数概率，线表示正态密度；离散概率应与单位宽区间面积比较，不是直接与密度严格相等。';
+  }else if(kind==='likelihood_curve'){
+    slider('a','观测比例',a,.05,.95,.005);slider('n','样本量',n,10,200,10);var k=Math.round(n*a);a=k/n;curve(function(x){return Math.exp(k*Math.log(x/a)+(n-k)*Math.log((1-x)/(1-a)));},.001,.999,teal,'相对似然');xlabel='候选概率 p';ylabel='相对似然';marks.push([a,1]);kpi('成功次数',k+'/'+n);kpi('最大似然估计',_mvPct(a,2));note='相对似然除以最大似然，仅为比较参数而归一化峰值，不是参数概率密度。';
+  }else if(kind==='normal_threshold'){
+    var z=value('z',1.96,1.645,2.576);slider('z','双侧正态临界值',z,1.645,2.576,.001);xmin=-4;xmax=4;ymax=.45;xlabel='标准正态误差 Z';ylabel='概率密度';curve(function(x){return Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);},-4,4,teal,'标准正态密度');var centralArea=0;for(var j=0;j<2000;j++){var u=-z+(j+.5)*2*z/2000;centralArea+=Math.exp(-u*u/2)/Math.sqrt(2*Math.PI)*2*z/2000;}marks.push([-z,Math.exp(-z*z/2)/Math.sqrt(2*Math.PI)],[z,Math.exp(-z*z/2)/Math.sqrt(2*Math.PI)]);kpi('中央概率',_mvPct(centralArea,2));kpi('平方阈值',(z*z).toFixed(4));note='两处标记间的密度积分给出中央概率；平方后两尾合并成卡方右尾。';
+  }else if(kind==='chi_square_density'){
+    var df=Math.round(value('df',3,1,10));slider('df','自由度',df,1,10,1);xmin=0;xmax=25;ymax=.65;xlabel='平方和 Q';ylabel='概率密度';
+    function gammaHalf(k){if(k===1)return Math.sqrt(Math.PI);if(k===2)return 1;return (k/2-1)*gammaHalf(k-2);}
+    curve(function(x){return Math.pow(x,df/2-1)*Math.exp(-x/2)/(Math.pow(2,df/2)*gammaHalf(df));},.015,25,teal,'卡方密度');kpi('期望',String(df));kpi('方差',String(2*df));note='自由度为 1 时零点附近密度无界但可积，图中截去超出纵轴范围的部分。';
+
+  }else if(kind==='gee_weight'){
+    var v=value('v',9,1,16);slider('v','区块 B 的工作方差',v,1,16,1);
+    bars=true;xmin=-.5;xmax=1.5;ymax=3.5;xlabel='实验区块';categoryTicks=[[0,'A'],[1,'B']];ylabel='标准化残差';
+    series=[{pts:[[0,3],[1,3/Math.sqrt(v)]],color:teal,label:'残差 / 标准差'}];
+    kpi('A 的加权估计信号',(3).toFixed(2));kpi('B 的加权估计信号',(3/v).toFixed(2));note='两个区块残差均为 3，均值导数均设为 1；估计信号按方差倒数加权。';
+  }else if(kind==='gradient_balance'){
+    slider('q','候选预测概率 p',q,.01,.99,.01);
+    xmin=0;xmax=1;ymax=10;xlabel='候选预测概率 p';ylabel='梯度贡献的绝对值';
+    curve(function(x){return 7*(1-x);},0,1,teal,'七次成功：正贡献');
+    curve(function(x){return 3*x;},0,1,orange,'三次失败：负贡献绝对值');
+    marks.push([q,7*(1-q)],[q,3*q]);kpi('成功梯度',(7*(1-q)).toFixed(2));kpi('失败梯度',(-3*q).toFixed(2));kpi('总梯度',(7-10*q).toFixed(2));note='正负梯度在 p = 0.7 时抵消；纵轴展示贡献绝对值。';
+
+  }else if(kind==='score_pearson'){
+    slider('q','零假设成功率',q,.01,.99,.01);slider('a','观测成功比例',a,.05,.95,.005);slider('n','测试次数',n,10,200,10);
+    var k=Math.round(n*a),rr=k-n*q,one=rr*rr/(n*q),two=rr*rr/(n*(1-q));
+    bars=true;xmin=-.5;xmax=2.5;ymax=Math.max(1,one+two)*1.2;xlabel='统计量组成';categoryTicks=[[0,'成功贡献'],[1,'失败贡献'],[2,'总量']];ylabel='平方贡献';
+    series=[{pts:[[0,one],[1,two],[2,one+two]],color:teal,label:'Pearson 与得分恒等'}];kpi('成功贡献',one.toFixed(3));kpi('失败贡献',two.toFixed(3));kpi('总量 = 得分统计量',(one+two).toFixed(3));note='观测成功数按整数取整。两个类别贡献之和严格等于单比例得分统计量。';
+  }else if(kind==='pearson_blocks'){
+    var counts=(c.counts||[3,9,3,6]).map(Number);for(var i=0;i<4;i++)slider('g'+i,'种子 '+(i+1)+' 成功次数',counts[i],0,10,1);
+    var total=counts.reduce(function(a,b){return a+b;},0),pp=total/40,variance=10*pp*(1-pp);
+    var pts=counts.map(function(x,i){return [i+1,variance?Math.pow(x-10*pp,2)/variance:0];});
+    bars=true;xmin=.5;xmax=4.5;ymax=Math.max(1,...pts.map(function(t){return t[1];}))*1.2;xlabel='种子编号';categoryTicks=[[1,'1'],[2,'2'],[3,'3'],[4,'4']];ylabel='卡方贡献';series=[{pts:pts,color:teal,label:'各区块平方贡献'}];
+    kpi('合并成功率',_mvPct(pp,1));kpi('Pearson 总量',variance?pts.reduce(function(s,t){return s+t[1];},0).toFixed(4):'未定义');note=variance?'每个种子 10 次测试；共同概率由全部 40 次回合估计。':'共同概率位于边界，统计量未定义；零高度仅为占位。';
+  }else if(kind==='rn_mass'){
+    var aa=value('a',.2,0,1),bb=value('b',.8,0,1);slider('a','区间左端候选值',aa,0,1,.01);slider('b','区间右端候选值',bb,0,1,.01);var lo=Math.min(aa,bb),hi=Math.max(aa,bb);
+    ymax=2.2;xlabel='位置 x';ylabel='线密度 f(x)';curve(function(x){return 2*x;},0,1,teal,'线密度 f(x)=2x');area=[[lo,0],[lo,2*lo],[hi,2*hi],[hi,0]];marks.push([lo,2*lo],[hi,2*hi]);kpi('区间长度',(hi-lo).toFixed(3));kpi('区间质量',(hi*hi-lo*lo).toFixed(3));kpi('平均线密度',hi>lo?(hi+lo).toFixed(3):'未定义');note='阴影区域面积等于质量；单点长度及其积分质量均为零。';
+  }else if(kind==='coin_mapping'){
+    var tab=Number(c.tab)===1?1:0,ys=tab?[1,1,1,0]:[2,1,1,0],ss='';
+    ['HH','HT','TH','TT'].forEach(function(t,i){var y=25+i*65;ss+='<rect x="30" y="'+y+'" width="155" height="42" rx="7" fill="#edf4f3" stroke="#64748b"/>'+_mvTxt(107,y+26,t+'  (1/4)','middle',15);});
+    var dest=tab?[0,1]:[0,1,2];dest.forEach(function(t){var y=35+(dest.length-1-t)*100,pr=ys.filter(function(x){return x===t;}).length/4;ss+='<rect x="490" y="'+y+'" width="200" height="48" rx="7" fill="#e6f5f2" stroke="#0d9488"/>'+_mvTxt(590,y+29,t+'  概率 '+_mvPct(pr,0),'middle',15);});
+    ys.forEach(function(t,i){var y=46+i*65,y2=59+(dest.length-1-t)*100;ss+=_mvLine(185,y,490,y2,'#64748b',1.6)+'<path d="M483 '+(y2-4)+'L490 '+y2+'L483 '+(y2+4)+'" fill="none" stroke="#64748b"/>';});
+    controls='<button type="button" class="mv-tab" aria-pressed="'+(tab===0)+'" onclick="_mnemoVizSet(\''+id+'\',\'tab\',0)">正面次数 X</button><button type="button" class="mv-tab" aria-pressed="'+(tab===1)+'" onclick="_mnemoVizSet(\''+id+'\',\'tab\',1)">至少一次正面 Y</button>';
+    return {stage:_mvSvg(720,300,ss,'确定映射与诱导分布'),controls:controls,kpis:'',note:'原始四个样本点概率不变，映射改变输出分布。'};
+  }else if(kind==='parallel_estimation'){
+    var ss='';function node(x,y,w,label){ss+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="48" rx="8" fill="#e6f5f2" stroke="#0d9488"/>'+_mvTxt(x+w/2,y+29,label,'middle',15,'#14534e','600');}
+    node(160,10,400,'共同的 Bernoulli 边际模型');
+    node(15,100,325,'MLE：对数似然求导');node(380,100,325,'GEE：均值导数 × 工作方差逆');
+    node(15,190,325,'链式法则抵消 p(1−p)');node(380,190,325,'均值导数与方差因子抵消');
+    node(160,280,400,'相同的估计方程');
+    [[360,58,177,100],[360,58,542,100],[177,148,177,190],[542,148,542,190],[177,238,360,280],[542,238,360,280]].forEach(function(t){ss+=_mvLine(t[0],t[1],t[2],t[3],'#64748b',1.8)+'<path d="M'+(t[2]-5)+' '+(t[3]-6)+'L'+t[2]+' '+t[3]+'L'+(t[2]+5)+' '+(t[3]-6)+'" fill="none" stroke="#64748b"/>';});
+    return {stage:_mvSvg(720,340,ss,'MLE 与 GEE 的并列推导'),controls:'',kpis:'',note:''};
+  }else if(kind==='knowledge_chain'){
+    var labels=c.labels||[];if(!Array.isArray(labels)||labels.length<2)return null;
+    var height=labels.length*70+12,body='';labels.forEach(function(label,i){var y=8+i*70;body+='<rect x="85" y="'+y+'" width="550" height="48" rx="9" fill="#e6f5f2" stroke="#0d9488"/>'+_mvTxt(360,y+29,String(label),'middle',17,'#14534e','600');if(i<labels.length-1){body+=_mvLine(360,y+48,360,y+67,'#64748b',1.8)+'<path d="M355 '+(y+61)+'L360 '+(y+67)+'L365 '+(y+61)+'" fill="none" stroke="#64748b" stroke-width="1.8"/>';}});return {stage:_mvSvg(720,height,body,'知识推导路径'),controls:'',kpis:'',note:''};
+  }
+  function px(x){return L+(x-xmin)/(xmax-xmin)*w;}function py(y){return T+h-y/ymax*h;}
+  s=categoryTicks?'':_mvGrid(L,T,w,h,5,5);if(categoryTicks){for(var k=0;k<=5;k++)s+=_mvLine(L,py(k*ymax/5),L+w,py(k*ymax/5),'#e2e8f0',1);categoryTicks.forEach(function(t){s+=_mvLine(px(t[0]),T+h,px(t[0]),T+h+5,'#64748b',1);s+=_mvTxt(px(t[0]),T+h+19,t[1],'middle',12);});}s+=_mvLine(L,T,L,T+h,'#64748b',1.5)+_mvLine(L,T+h,L+w,T+h,'#64748b',1.5);
+  s+=_mvTxt(L,T-12,ylabel,'start',13,'#374151');s+=_mvTxt(W/2,H-22,xlabel,'middle',13,'#374151');
+  for(var j=0;j<=5;j++){if(!categoryTicks)s+=_mvTxt(L+j*w/5,T+h+19,(xmin+(xmax-xmin)*j/5).toFixed(xmax<=1?2:1),'middle',12);s+=_mvTxt(L-8,py(j*ymax/5)+4,(j*ymax/5).toFixed(ymax<=1?2:1),'end',12);}
+  series.forEach(function(v,i){var offset=L+i*155;s+=_mvLine(offset,H-8,offset+15,H-8,v.color,3)+_mvTxt(offset+20,H-4,v.label,'start',11,v.color);});
+  if(Array.isArray(area))s+='<polygon data-integral-area="true" points="'+area.map(function(t){return px(t[0])+','+py(t[1]);}).join(' ')+'" fill="#0d9488" fill-opacity=".22" stroke="none"/>';
+  series.forEach(function(v,i){if(bars&&i===0){var bw=Math.min(65,w/(xmax-xmin+1)*.72);v.pts.forEach(function(t){s+='<rect x="'+(px(t[0])-bw/2)+'" y="'+py(t[1])+'" width="'+bw+'" height="'+(T+h-py(t[1]))+'" fill="'+v.color+'" opacity=".7"/>';});return;}var path='',prev=null;v.pts.forEach(function(t){if(!isFinite(t[1])||t[1]>ymax||t[1]<0){prev=null;return;}path+=(prev?'L':'M')+px(t[0]).toFixed(2)+' '+py(t[1]).toFixed(2)+' ';prev=t;});s+='<path d="'+path+'" fill="none" stroke="'+v.color+'" stroke-width="2.6"/>';});
+  marks.forEach(function(t){if(t[1]<=ymax)s+='<circle cx="'+px(t[0])+'" cy="'+py(t[1])+'" r="5" fill="#d97706" stroke="#fff" stroke-width="1.5"/>';});
+  return {stage:_mvSvg(W,H,s,xlabel+' 与 '+ylabel),controls:controls,kpis:kpis,note:note};
+}
+function _mvTeachingSet(id,key,val,input){var c=_mvReg[id];if(!c)return;if(/^g[0-3]$/.test(key)){c.counts=c.counts||[3,9,3,6];c.counts[+key.slice(1)]=Number(val);}else c[key]=Number(val);_mnemoVizUpdateBody(document.getElementById(id));var b=input.closest('.mv-range').querySelector('b');if(b)b.textContent=val;}
+window._mvTeachingSet=_mvTeachingSet;
+
 function _mnemoVizBuild(c, id) {
   switch (c.type) {
+    case 'odds_delta':
+    case 'sample_se':
+    case 'score_curve':
+    case 'score_n':
+    case 'bernoulli_moments':
+    case 'binomial_normal':
+    case 'likelihood_curve':
+    case 'normal_threshold':
+    case 'chi_square_density':
+    case 'score_pearson':
+    case 'pearson_blocks':
+    case 'rn_mass':
+    case 'coin_mapping':
+    case 'parallel_estimation':
+    case 'gee_weight':
+    case 'gradient_balance':
+    case 'knowledge_chain':
+      return _mvTeaching(c,id);
     case 'wilson': return _mvWilson(c, id);
     case 'mcnemar': return _mvMcnemar(c, id);
     case 'logistic': return _mvLogistic(c, id);
@@ -1309,14 +1434,14 @@ function _latexOutlineHtml(rec, compact) {
   '</div>';
 }
 
-// 「我的文字总结」：用户在 LaTeX 模式下手写的总结（latexSummary），原样渲染在正文/答案「前面」。
+// 「要点总结」：用户在 LaTeX 模式下手写的总结（latexSummary），原样渲染在正文/答案「前面」。
 // 只在「答案部分当前视图=LaTeX」且有内容时显示；纯展示，不改任何数据。
 function _latexSummaryHtml(rec) {
   if (!rec || _partViewMode(rec, 'answer') !== 'latex') return '';
   var s = rec.latexSummary;
   if (!_latexHas(s)) return '';
   return '<div class="latex-own-summary">' +
-    '<div class="latex-own-summary-head">我的文字总结</div>' +
+    '<div class="latex-own-summary-head">要点总结</div>' +
     _renderLatexDoc(String(s), { rec: rec, type: _recordKind(rec) }) +
   '</div>';
 }
@@ -1569,14 +1694,16 @@ function mnemoRenderRecord(rec) {
   var latexSolImgs = _imgList(rec.latexSolutionImages);
   function imgs(arr){ return arr.map(function(x){ return _imgFrameHtml(rec, kind, x, '', ''); }).join(''); }
   var h = '<article class="mnemo-record">';
-  if (rec.indexTitle) h += '<div class="mnemo-index">' + _renderRecText(rec, rec.indexTitle) + '</div>';
+  if (!title && rec.indexTitle) title = _renderRecText(rec, rec.indexTitle);
   h += '<div class="mnemo-title">' + (title || '<span class="mnemo-empty">（无标题）</span>') + '</div>';
   var useLatex = rec.titleRenderMode === 'latex' || rec.answerRenderMode === 'latex' || rec.renderMode === 'latex';
   h += imgs(useLatex ? latexTitleImgs : normalTitleImgs);
-  if (summary) h += '<div class="latex-own-summary"><div class="latex-own-summary-head">我的文字总结</div>' + summary + '</div>';
   h += '<div class="mnemo-solution">' + (sol || '') + '</div>';
   h += imgs(useLatex ? latexSolImgs : normalSolImgs);
+  if (summary) h += '<div class="latex-own-summary"><div class="latex-own-summary-head">要点总结</div>' + summary + '</div>';
   h += '</article>';
   return h;
 }
 window.mnemoRenderRecord = mnemoRenderRecord;
+// Titles in HTML navigation use the same inline LaTeX rendering as article headings.
+window.mnemoRenderInlineTitle = function(text) { return '<span class="latex-content">' + _latexHtml(String(text || '')) + '</span>'; };

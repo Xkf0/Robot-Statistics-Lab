@@ -1,8 +1,16 @@
 {
- "category": "数理统计",
- "records": 74,
- "uniqueImages": 410,
- "missingImages": [],
- "generatedAt": "2026-12-12T07:29:34Z",
- "source": "Mnemosyne live export"
+  "category": "数理统计",
+  "records": 74,
+  "uniqueImages": 416,
+  "missingImages": [],
+  "generatedAt": "2026-12-12T07:29:34Z",
+  "source": "Mnemosyne live export",
+  "editorialRestoredImages": [
+    "0175422b-8482-4ef5-9236-87eb4ae28bda.png",
+    "40e52ef6-0849-45f7-abcd-955192266b5b.jpg",
+    "673bc01f-8c75-4e17-81cf-8b989e95df8b.jpg",
+    "7f727fbc-dbe5-47a3-bed4-d0994f8e6032.png",
+    "e4493b7c-d2ab-4eb9-927b-45a54fed649d.png",
+    "fa3ea4eb-0c07-4b7c-97ca-a2121816c46b.png"
+  ]
 }

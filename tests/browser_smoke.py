@@ -55,7 +55,8 @@ try:
         assert page.locator('#knowledgeItems .knowledge-item').count()>=74
         page.locator('#knowledgeItems .knowledge-item[data-id="1796795867703.702"]').first.click()
         page.wait_for_selector('#knowledgeArticle .mnemo-record .mnemo-title')
-        assert '站在机器人' in page.locator('#knowledgeArticle .mnemo-title').inner_text()
+        assert '机器人实验统计' in page.locator('#knowledgeArticle .mnemo-title').inner_text()
+        assert 'katex' in page.evaluate(r"window.mnemoRenderInlineTitle('得分 $U(\\theta)$')")
         assert page.locator('#knowledgeArticle .katex').count()>0
         page.locator('nav button[data-view=work]').click()
         page.locator('.method').filter(has=page.locator('span',has_text='M01')).click()
@@ -71,7 +72,15 @@ try:
         page.wait_for_selector('[data-id="doc:1794501140014.1218"]',state='attached')
         page.locator('[data-id="doc:1794501140014.1218"]').focus();page.keyboard.press('Enter')
         page.wait_for_selector('#knowledgeArticle .mnemo-record')
-        print('browser tree and graph ID navigation OK')
+        assert page.locator('#knowledgeArticle .mnemo-title').count()==1
+        assert page.locator('#knowledgeArticle .mnemo-index').count()==0
+        source_title=page.locator('#knowledgeArticle .mnemo-title').inner_text()
+        page.locator('#knowledgeArticle a.knowledge-ref').first.click()
+        assert page.locator('#knowledgeArticle .mnemo-title').inner_text()!=source_title
+        assert page.locator('#knowledgeBack').is_visible()
+        page.locator('#knowledgeBack').click()
+        assert page.locator('#knowledgeArticle .mnemo-title').inner_text()==source_title
+        print('browser tree, graph and inline cross-reference navigation OK')
         page.locator('nav button[data-view=work]').click();page.wait_for_selector('.metric');page.locator('input[name=a]').fill('30');page.wait_for_function("document.querySelector('#result')?.innerText.includes('75.00%')");assert not errors,errors;browser.close();print('browser graph, guide, library, live update OK')
 finally:
     if p: p.terminate();p.wait(timeout=10)
