@@ -1570,13 +1570,13 @@ function mnemoRenderRecord(rec) {
   var latexSolImgs = _imgList(rec.latexSolutionImages);
   function imgs(arr){ return arr.map(function(x){ return _imgFrameHtml(rec, kind, x, '', ''); }).join(''); }
   var h = '<article class="mnemo-record">';
-  if (rec.indexTitle) h += '<div class="mnemo-index">' + _renderRecText(rec, rec.indexTitle) + '</div>';
+  if (!title && rec.indexTitle) title = _renderRecText(rec, rec.indexTitle);
   h += '<div class="mnemo-title">' + (title || '<span class="mnemo-empty">（无标题）</span>') + '</div>';
   var useLatex = rec.titleRenderMode === 'latex' || rec.answerRenderMode === 'latex' || rec.renderMode === 'latex';
   h += imgs(useLatex ? latexTitleImgs : normalTitleImgs);
-  if (summary) h += '<div class="latex-own-summary"><div class="latex-own-summary-head">要点总结</div>' + summary + '</div>';
   h += '<div class="mnemo-solution">' + (sol || '') + '</div>';
   h += imgs(useLatex ? latexSolImgs : normalSolImgs);
+  if (summary) h += '<div class="latex-own-summary"><div class="latex-own-summary-head">要点总结</div>' + summary + '</div>';
   h += '</article>';
   return h;
 }

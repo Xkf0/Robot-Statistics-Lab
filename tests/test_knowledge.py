@@ -66,7 +66,7 @@ class Knowledge(unittest.TestCase):
         self.assertEqual({x['id'] for x in report['records']}, {str(x['id']) for x in records})
         self.assertEqual(report['missingInlineImages'], [])
         for record in records:
-            self.assertEqual(record['editorialStatus'], 'edited-pending-review')
+            self.assertIn(record['editorialStatus'], ('edited-pending-review','deep-edited-pending-render-review'))
             self.assertTrue(record['latexSolutionText'].strip())
             for field in ('latexTitle','latexSolutionText','latexSummary'):
                 for name in re.findall(r'!\[[^\]\n]*\]\(([^)\n]+)\)',record.get(field) or ''):

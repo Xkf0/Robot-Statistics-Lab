@@ -72,6 +72,8 @@ try:
         page.wait_for_selector('[data-id="doc:1794501140014.1218"]',state='attached')
         page.locator('[data-id="doc:1794501140014.1218"]').focus();page.keyboard.press('Enter')
         page.wait_for_selector('#knowledgeArticle .mnemo-record')
+        assert page.locator('#knowledgeArticle .mnemo-title').count()==1
+        assert page.locator('#knowledgeArticle .mnemo-index').count()==0
         source_title=page.locator('#knowledgeArticle .mnemo-title').inner_text()
         page.locator('#knowledgeArticle a.knowledge-ref').first.click()
         assert page.locator('#knowledgeArticle .mnemo-title').inner_text()!=source_title
