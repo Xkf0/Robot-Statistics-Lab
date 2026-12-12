@@ -28,7 +28,7 @@ Linux/macOS 可运行 `bash start.sh`，或使用同样的 Python 命令。
 - M9 McNemar 精确二项检验、配对比例差；区间采用配对 Wald 教学近似（不宣称是精确区间）。
 - M10 固定块总成功数，区块内均匀重排，T=ΣC_j²，Monte Carlo 加一修正，显示种子、次数、MC 标准误；仅支持相同位置集且每块每位置一次二元试验。单次演示是零模型模拟矩阵，不是论文的真实逐回合矩阵。
 - 实验问题决策树、52 个唯一数学节点、95 条无重复知识关系、20 条反向推理链、43 个关系类型说明（部分关系仍为通用相关）。
-- 内置 74 篇 Mnemosyne 数理统计知识文档、410 张本地图片；KaTeX 公式、Markdown 表格、图文卡片与 `mnemo-viz` / `chisquare` / `fisher-interactive` 交互演示全部在站内渲染，不跳转 GitHub。
+- 内置 74 篇 Mnemosyne 数理统计知识文档（全部 LaTeX 模式）、410 张本地图片；KaTeX 公式、Markdown 表格、图文卡片与 `mnemo-viz` / `chisquare` / `fisher-interactive` 交互演示全部在站内渲染，不跳转 GitHub。
 - SVG 图表、MathJax 本地公式渲染、图谱拖动、缩放、搜索定位、折叠及节点详情、JSON 导出。
 
 统计模块使用 NumPy/SciPy/statsmodels。数据示例包含原知识库中 ACT、SmolVLA 和 EMA 比较的公开于用户原仓库的计数。未将论文报告值当成全部复算真值；M7 的双侧尾部定义以及 M9 的近似区间以本项目明示实现为准。
@@ -37,7 +37,7 @@ Linux/macOS 可运行 `bash start.sh`，或使用同样的 Python 命令。
 
 `web/knowledge/` 已内置 Mnemosyne「数理统计」分类的 74 篇知识点、410 张本地图片、KaTeX 0.16.11 与 `mnemo-renderer.js`。知识库页面直接读取 `web/knowledge/data/mathProblems.json`，按记录类型渲染 LaTeX 标题/正文、Markdown 表格、图片卡片，以及 `mnemo-viz`、`chisquare`、`fisher-interactive` 交互演示；不需要原仓库或网络。
 
-这些内容来自用户提供的 `Mnemosyne-数理统计导出-20261210`，只抽取知识点数据、图片和最小渲染器，不包含 Mnemosyne 的后端、登录或同步代码。如果需要更新导出，替换 `web/knowledge/data/mathProblems.json` 与 `web/knowledge/images/` 即可。
+这些内容由 `scripts/export_mnemo_stats.py` 从 Mnemosyne 实时数据 `xiefan_live.json` 的「数理统计」分类导出，保留站点知识树使用的 74 个 ID；74 条记录全部有非空 LaTeX 正文，`renderMode` / `titleRenderMode` / `answerRenderMode` 均为 `latex`。只抽取知识点数据、图片和最小渲染器，不包含 Mnemosyne 的后端、登录或同步代码。更新数据时运行上述导出脚本即可。
 
 原仓库 12 份 Markdown 的迁移脚本仍保留为独立工具：
 
@@ -72,7 +72,7 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 python tests/http_smoke.py
 ```
 
-已验证 15 个 unittest 测试（包括 M1–M10 示例、边界计数、与 SciPy/statsmodels 交叉验证、原文导入 fixture、74 篇知识库数据与 410 张图片完整性）、真实本地 HTTP 静态页面与 10 个 API、图谱节点/关系/路线引用一致性。
+已验证 16 个 unittest 测试（包括 M1–M10 示例、边界计数、与 SciPy/statsmodels 交叉验证、原文导入 fixture、74 篇知识库数据与 410 张图片完整性、全部 LaTeX 模式与知识树映射）、真实本地 HTTP 静态页面与 10 个 API、图谱节点/关系/路线引用一致性。
 
 浏览器测试（需 Playwright 和 Chromium，Linux 默认 `/usr/bin/chromium`，可通过 `CHROMIUM` 指定实际路径；Windows 可用 `set CHROMIUM=C:\Program Files\Google\Chrome\Application\chrome.exe`）：
 
@@ -99,6 +99,7 @@ web/knowledge/             内置知识库：74 篇文章、410 张图片、KaTe
 web/knowledge/knowledge.css 知识库列表/阅读器布局
 web/vendor/                MathJax SVG bundle 及许可证
 scripts/import_sources.py  原文/图片导入与章节索引
+scripts/export_mnemo_stats.py 从 Mnemosyne 实时库重导出数理统计 JSON
 scripts/start_windows.ps1  Windows 启动器：查找 Python、创建 .venv、安装依赖
  tests/                    数值、HTTP、浏览器及迁移验证
 ```

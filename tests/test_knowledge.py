@@ -16,6 +16,10 @@ class Knowledge(unittest.TestCase):
             text=(r.get('solutionText') or '').strip() or (r.get('latexSolutionText') or '').strip()
             images=(r.get('titleImage') or [])+(r.get('latexTitleImage') or [])+(r.get('solutionImages') or [])+(r.get('latexSolutionImages') or [])
             self.assertTrue(text or images, r.get('id'))
+            self.assertTrue((r.get('latexSolutionText') or '').strip(), r.get('id'))
+            self.assertEqual(r.get('renderMode'),'latex', r.get('id'))
+            self.assertEqual(r.get('titleRenderMode'),'latex', r.get('id'))
+            self.assertEqual(r.get('answerRenderMode'),'latex', r.get('id'))
 
     def test_images_and_renderer(self):
         data=json.loads((KNOWLEDGE/'data'/'mathProblems.json').read_text(encoding='utf-8'))
