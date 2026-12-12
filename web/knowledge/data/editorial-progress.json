@@ -1621,7 +1621,7 @@
     ]
   },
   "deepEditorial": {
-    "stage": "partial",
+    "stage": "complete",
     "reviewedTextIds": [
       "1794494229017.0454",
       "1794494517271.6572",
@@ -1692,12 +1692,16 @@
       "1796037029451.5283",
       "1796037479959.78",
       "1796052911523.2827",
-      "1796053424858.5996"
+      "1796053424858.5996",
+      "1796054398792.1897",
+      "1796443612563.3567",
+      "1796660086094.825",
+      "1796795867703.702"
     ],
-    "count": 70,
+    "count": 74,
     "total": 74,
-    "remaining": 4,
-    "note": "70 articles deeply edited and visually accepted."
+    "remaining": 0,
+    "note": "All 74 articles deeply edited; 70 visually accepted per review record; 71–74 pending render review."
   },
   "visualEditorial": {
     "records": 70,
