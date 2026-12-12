@@ -18,7 +18,7 @@ try:
             try: urllib.request.urlopen(f'http://127.0.0.1:{PORT}',timeout=1);break
             except Exception:time.sleep(.2)
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox']);page=browser.new_page(viewport={'width':1440,'height':960});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));
+        browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),headless=True,args=['--no-sandbox']);page=browser.new_page(viewport={'width':1440,'height':960});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));
         if p: page.goto(f'http://127.0.0.1:{PORT}')
         else:
             def local_analyze(payload):
@@ -27,6 +27,7 @@ try:
             page.expose_function('localAnalyze',local_analyze)
             page.expose_function('localKnowledge',lambda:KNOWLEDGE)
             html=Path('web/index.html').read_text(encoding='utf-8')
+            html=html.replace('<link rel="stylesheet" href="atlas.css">','<style>'+Path('web/atlas.css').read_text(encoding='utf-8')+'</style>')
             html=html.replace('<link rel="stylesheet" href="style.css">','<style>'+Path('web/style.css').read_text(encoding='utf-8')+'</style>')
             html=html.replace('<link rel="stylesheet" href="knowledge/renderer/katex/katex.min.css">','<style>'+Path('web/knowledge/renderer/katex/katex.min.css').read_text(encoding='utf-8')+'</style>')
             html=html.replace('<link rel="stylesheet" href="knowledge/renderer/mnemo-renderer.css">','<style>'+Path('web/knowledge/renderer/mnemo-renderer.css').read_text(encoding='utf-8')+'</style>')
@@ -42,7 +43,7 @@ try:
             page.add_script_tag(path='web/vendor/mathjax-tex-svg.js');page.wait_for_function("typeof window.MathJax?.tex2svgPromise === 'function'")
             page.add_script_tag(path='web/knowledge/renderer/katex/katex.min.js');page.add_script_tag(path='web/knowledge/renderer/mnemo-renderer.js')
             page.add_script_tag(path='web/data.js');page.add_script_tag(path='web/app.js')
-        page.wait_for_selector('.metric');page.wait_for_selector('#methodFormula mjx-container');page.screenshot(path=str(OUT/'stats-lab-workbench.png'),full_page=True)
+        page.locator('nav button[data-view=work]').click();page.wait_for_selector('.metric');page.wait_for_selector('#methodFormula mjx-container');page.screenshot(path=str(OUT/'stats-lab-workbench.png'),full_page=True)
         for i in range(10):
             page.locator('.method').filter(has=page.locator('span',has_text=f'M{i+1:02}')).click();page.wait_for_selector('.metric',timeout=20000);assert page.locator('.chart svg').count()>=1;assert not page.locator('.error').count();print('browser M'+str(i+1),'OK');
             if i+1 in (4,10):page.screenshot(path=str(OUT/f'stats-lab-M{i+1}.png'),full_page=True)
@@ -51,8 +52,10 @@ try:
         page.locator('nav button[data-view=library]').click()
         page.wait_for_selector('#knowledgeItems details')
         assert page.locator('#knowledgeSearch').count()==0
+        page.locator('#atlasTheme').click();assert page.locator('html').get_attribute('data-theme')=='dark';page.screenshot(path=str(OUT/'atlas-dark.png'),full_page=True);page.locator('#atlasTheme').click()
         page.locator('#knowledgeExpand').click()
         assert page.locator('#knowledgeItems .knowledge-item').count()>=74
+        page.screenshot(path=str(OUT/'atlas-tree.png'),full_page=True)
         page.locator('#knowledgeItems .knowledge-item[data-id="1796795867703.702"]').first.click()
         page.wait_for_selector('#knowledgeArticle .mnemo-record .mnemo-title')
         assert '机器人实验统计' in page.locator('#knowledgeArticle .mnemo-title').inner_text()
@@ -67,6 +70,7 @@ try:
         page.locator('#knowledgeItems .knowledge-item[data-id="1794501140014.1218"]').first.click()
         page.wait_for_selector('#knowledgeArticle .mnemo-record')
         page.locator('nav button[data-view=map]').click()
+        page.locator('#toggleRefs').click();page.wait_for_selector('[data-article]');page.screenshot(path=str(OUT/'atlas-references.png'));page.locator('#toggleRefs').click()
         page.locator('[data-id=wilson]').focus();page.keyboard.press('Enter')
         page.get_by_role('button',name='在全局图谱展开 / 收起原文叶节点').click()
         page.wait_for_selector('[data-id="doc:1794501140014.1218"]',state='attached')
