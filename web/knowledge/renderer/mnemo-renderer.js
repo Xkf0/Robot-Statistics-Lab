@@ -806,7 +806,7 @@ function _mvHypocycloid(c, id) {
 function _mnemoVizHtml(body) {
   var c;
   try { c = JSON.parse(body); } catch (e) { return ''; }
-  if (!c || ['wilson', 'mcnemar', 'logistic', 'gee', 'pearson', 'exact', 'likelihood', 'permute', 'rule', 'ellipse', 'hypocycloid', 'odds_delta', 'sample_se', 'score_curve', 'score_n', 'bernoulli_moments', 'binomial_normal', 'likelihood_curve', 'normal_threshold', 'chi_square_density', 'knowledge_chain'].indexOf(String(c.type)) < 0) return '';
+  if (!c || ['wilson', 'mcnemar', 'logistic', 'gee', 'pearson', 'exact', 'likelihood', 'permute', 'rule', 'ellipse', 'hypocycloid', 'odds_delta', 'sample_se', 'score_curve', 'score_n', 'bernoulli_moments', 'binomial_normal', 'likelihood_curve', 'normal_threshold', 'chi_square_density', 'knowledge_chain', 'gee_weight', 'gradient_balance'].indexOf(String(c.type)) < 0) return '';
   var id = 'mnemo-viz-' + (++_mvSeq);
   _mvReg[id] = JSON.parse(JSON.stringify(c));
   setTimeout(function () { var el = document.getElementById(id); if (el) _mnemoVizDraw(el); }, 0);
@@ -859,6 +859,18 @@ function _mvTeaching(c,id) {
     var df=Math.round(value('df',3,1,10));slider('df','自由度',df,1,10,1);xmin=0;xmax=25;ymax=.65;xlabel='平方和 Q';ylabel='概率密度';
     function gammaHalf(k){if(k===1)return Math.sqrt(Math.PI);if(k===2)return 1;return (k/2-1)*gammaHalf(k-2);}
     curve(function(x){return Math.pow(x,df/2-1)*Math.exp(-x/2)/(Math.pow(2,df/2)*gammaHalf(df));},.015,25,teal,'卡方密度');kpi('期望',String(df));kpi('方差',String(2*df));note='自由度为 1 时零点附近密度无界但可积，图中截去超出纵轴范围的部分。';
+
+  }else if(kind==='gee_weight'){
+    var v=value('v',9,1,16);slider('v','区块 B 的工作方差',v,1,16,1);
+    bars=true;xmin=-.5;xmax=1.5;ymax=3.5;xlabel='区块 A（0）与 B（1）';ylabel='标准化残差';
+    series=[{pts:[[0,3],[1,3/Math.sqrt(v)]],color:teal,label:'残差 / 标准差'}];
+    kpi('A 的加权估计信号',(3).toFixed(2));kpi('B 的加权估计信号',(3/v).toFixed(2));note='两个区块残差均为 3，均值导数均设为 1；估计信号按方差倒数加权。';
+  }else if(kind==='gradient_balance'){
+    slider('q','候选预测概率 p',q,.01,.99,.01);
+    xmin=0;xmax=1;ymax=10;xlabel='候选预测概率 p';ylabel='梯度贡献的绝对值';
+    curve(function(x){return 7*(1-x);},0,1,teal,'七次成功：正贡献');
+    curve(function(x){return 3*x;},0,1,orange,'三次失败：负贡献绝对值');
+    marks.push([q,7*(1-q)],[q,3*q]);kpi('成功梯度',(7*(1-q)).toFixed(2));kpi('失败梯度',(-3*q).toFixed(2));kpi('总梯度',(7-10*q).toFixed(2));note='正负梯度在 p = 0.7 时抵消；纵轴展示贡献绝对值。';
   }else if(kind==='knowledge_chain'){
     var labels=c.labels||[];if(!Array.isArray(labels)||labels.length<2)return null;
     var height=labels.length*70+12,body='';labels.forEach(function(label,i){var y=8+i*70;body+='<rect x="85" y="'+y+'" width="550" height="48" rx="9" fill="#e6f5f2" stroke="#0d9488"/>'+_mvTxt(360,y+29,String(label),'middle',17,'#14534e','600');if(i<labels.length-1){body+=_mvLine(360,y+48,360,y+67,'#64748b',1.8)+'<path d="M355 '+(y+61)+'L360 '+(y+67)+'L365 '+(y+61)+'" fill="none" stroke="#64748b" stroke-width="1.8"/>';}});return {stage:_mvSvg(720,height,body,'知识推导路径'),controls:'',kpis:'',note:''};
@@ -886,6 +898,8 @@ function _mnemoVizBuild(c, id) {
     case 'likelihood_curve':
     case 'normal_threshold':
     case 'chi_square_density':
+    case 'gee_weight':
+    case 'gradient_balance':
     case 'knowledge_chain':
       return _mvTeaching(c,id);
     case 'wilson': return _mvWilson(c, id);

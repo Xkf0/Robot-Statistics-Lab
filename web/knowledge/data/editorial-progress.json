@@ -6,7 +6,7 @@
   "verification": "All original body display equations, fenced interactive blocks, and image markup retained verbatim; source record IDs unchanged. Text edited in two passes. Mathematical and browser review not yet complete.",
   "totals": {
     "before": 204014,
-    "after": 237687,
+    "after": 239315,
     "critical": 1492,
     "missingInline": 0,
     "remainingChat": 0
@@ -187,7 +187,7 @@
       "id": "1794929026773.9167",
       "title": "广义估计方程 GEE 的构造",
       "before": 3189,
-      "after": 3562,
+      "after": 3142,
       "missingInline": 0,
       "originalCritical": 18,
       "remainingChat": 0
@@ -196,7 +196,7 @@
       "id": "1794931104515.9878",
       "title": "独立 Logistic 模型下 MLE 与 GEE 的等价性",
       "before": 896,
-      "after": 1315,
+      "after": 2547,
       "missingInline": 0,
       "originalCritical": 7,
       "remainingChat": 0
@@ -205,7 +205,7 @@
       "id": "1794931530735.7874",
       "title": "组内相关、GEE 与聚类稳健夹心协方差",
       "before": 9332,
-      "after": 9549,
+      "after": 9962,
       "missingInline": 0,
       "originalCritical": 86,
       "remainingChat": 0
@@ -214,7 +214,7 @@
       "id": "1794978870661.5154",
       "title": "Bernoulli 对数似然梯度 y−p 的意义",
       "before": 1515,
-      "after": 1685,
+      "after": 2100,
       "missingInline": 0,
       "originalCritical": 11,
       "remainingChat": 0
@@ -223,7 +223,7 @@
       "id": "1794983086151.4368",
       "title": "得分方差、Fisher 信息与中心极限定理",
       "before": 2800,
-      "after": 2961,
+      "after": 2949,
       "missingInline": 0,
       "originalCritical": 29,
       "remainingChat": 0
@@ -988,11 +988,11 @@
       },
       {
         "from": "1794983086151.4368",
-        "to": "1794500769679.7131"
+        "to": "1794498702238.6084"
       },
       {
         "from": "1794983086151.4368",
-        "to": "1794498702238.6084"
+        "to": "1794500769679.7131"
       },
       {
         "from": "1794983086151.4368",
@@ -1618,8 +1618,7 @@
         "from": "1796795867703.702",
         "to": "1795861278012.0151"
       }
-    ],
-    "note": "Recomputed following deep editorial rewrites."
+    ]
   },
   "deepEditorial": {
     "stage": "partial",
@@ -1643,20 +1642,25 @@
       "1794823301162.762",
       "1794824112658.6914",
       "1794824358796.8352",
-      "1794907010191.1228"
+      "1794907010191.1228",
+      "1794929026773.9167",
+      "1794931104515.9878",
+      "1794931530735.7874",
+      "1794978870661.5154",
+      "1794983086151.4368"
     ],
-    "count": 20,
+    "count": 25,
     "total": 74,
-    "remaining": 54,
-    "note": "Independent full-text rewrites. Prior images and code fences preserved, reference targets checked. Image content and browser rendering remain pending. Other entries are preliminary."
+    "remaining": 49,
+    "note": "25 articles edited; newest five and visual verification pending. Prior images preserved."
   },
   "visualEditorial": {
-    "records": 20,
-    "addedWidgets": 22,
+    "records": 25,
+    "addedWidgets": 30,
     "repairedExistingTypes": [
       "sample_se"
     ],
-    "verification": "Initial Chromium test passed; 20 screenshot lower-page crops visually reviewed. Found cramped tables/controls, low contrast, post-interaction-only captures and isolated fixture. CSS and real-library capture revised; second-run screenshots pending visual review.",
+    "verification": "Prior 20 automated checks succeeded; new five pending CI and screenshot review.",
     "initialRun": 48952126814
   }
 }
