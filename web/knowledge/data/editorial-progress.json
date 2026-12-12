@@ -1665,7 +1665,7 @@
     "repairedExistingTypes": [
       "sample_se"
     ],
-    "verification": "Previous 25 passed automated Chromium; latest five pending.",
+    "verification": "Read default screenshots of latest five, including nine RN segments; found fractional categorical ticks and missing integral fill, fixed both; new CI and screenshot review pending.",
     "initialRun": 48952126814
   }
 }

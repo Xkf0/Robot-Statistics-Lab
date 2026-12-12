@@ -45,6 +45,10 @@ try:
                     before=widget.locator('.mv-stage').inner_html()
                     inputs.first.evaluate("(e)=>{e.value=e.value===e.max?e.min:e.max;e.dispatchEvent(new Event('input',{bubbles:true}))}")
                     assert widget.locator('.mv-stage').inner_html()!=before,r['indexTitle']
+                if widget.locator('button[aria-label],button.mv-tab').count() and widget.locator('button.mv-tab').count()==2 and widget.locator('button.mv-tab').first.inner_text()=='正面次数 X':
+                    widget.locator('button.mv-tab').nth(1).click()
+                    assert '概率 75%' in widget.locator('svg').inner_text()
+                    assert widget.locator('button.mv-tab').nth(1).get_attribute('aria-pressed')=='true'
                 assert not any(x in widget.locator('svg').inner_html() for x in ('NaN','Infinity')),r['indexTitle']
             page.locator('#knowledgeArticle').screenshot(path=str(out/(str(r['id'])+'-interacted.png')))
             print('Knowledge rendering OK:',r['indexTitle'],expected)
