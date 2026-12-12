@@ -6,7 +6,7 @@
   "verification": "All original body display equations, fenced interactive blocks, and image markup retained verbatim; source record IDs unchanged. Text edited in two passes. Mathematical and browser review not yet complete.",
   "totals": {
     "before": 204014,
-    "after": 235712,
+    "after": 237687,
     "critical": 1492,
     "missingInline": 0,
     "remainingChat": 0
@@ -16,7 +16,7 @@
       "id": "1794494229017.0454",
       "title": "估计量：从实验观测到未知参数",
       "before": 406,
-      "after": 1330,
+      "after": 1404,
       "missingInline": 0,
       "originalCritical": 1,
       "remainingChat": 0
@@ -25,7 +25,7 @@
       "id": "1794494517271.6572",
       "title": "伯努利分布",
       "before": 244,
-      "after": 845,
+      "after": 912,
       "missingInline": 0,
       "originalCritical": 1,
       "remainingChat": 0
@@ -34,7 +34,7 @@
       "id": "1794494827481.7415",
       "title": "伯努利分布的期望与方差",
       "before": 404,
-      "after": 1178,
+      "after": 1245,
       "missingInline": 0,
       "originalCritical": 2,
       "remainingChat": 0
@@ -43,7 +43,7 @@
       "id": "1794494945347.4487",
       "title": "二项分布：独立重复试验的成功次数",
       "before": 666,
-      "after": 1300,
+      "after": 1372,
       "missingInline": 0,
       "originalCritical": 2,
       "remainingChat": 0
@@ -52,7 +52,7 @@
       "id": "1794495467230.2205",
       "title": "条件概率与超几何分布：与二项分布的联系",
       "before": 1827,
-      "after": 3386,
+      "after": 3508,
       "missingInline": 0,
       "originalCritical": 6,
       "remainingChat": 0
@@ -70,7 +70,7 @@
       "id": "1794498702238.6084",
       "title": "二项分布的正态近似与正态密度",
       "before": 1445,
-      "after": 2417,
+      "after": 2489,
       "missingInline": 0,
       "originalCritical": 7,
       "remainingChat": 0
@@ -79,7 +79,7 @@
       "id": "1794499119106.6016",
       "title": "概率与似然：固定参数还是固定数据",
       "before": 2309,
-      "after": 2423,
+      "after": 2498,
       "missingInline": 0,
       "originalCritical": 13,
       "remainingChat": 0
@@ -88,7 +88,7 @@
       "id": "1794499750419.817",
       "title": "从假设检验反演 Wilson 置信区间",
       "before": 2881,
-      "after": 3603,
+      "after": 3681,
       "missingInline": 0,
       "originalCritical": 19,
       "remainingChat": 0
@@ -97,7 +97,7 @@
       "id": "1794500769679.7131",
       "title": "得分函数与得分检验统计量",
       "before": 723,
-      "after": 2601,
+      "after": 2746,
       "missingInline": 0,
       "originalCritical": 4,
       "remainingChat": 0
@@ -106,7 +106,7 @@
       "id": "1794501140014.1218",
       "title": "候选成功概率与得分曲线",
       "before": 1336,
-      "after": 2529,
+      "after": 2608,
       "missingInline": 0,
       "originalCritical": 12,
       "remainingChat": 0
@@ -115,7 +115,7 @@
       "id": "1794501271442.8794",
       "title": "95% 得分检验的临界值",
       "before": 923,
-      "after": 2262,
+      "after": 2396,
       "missingInline": 0,
       "originalCritical": 9,
       "remainingChat": 0
@@ -124,7 +124,7 @@
       "id": "1794673772443.7734",
       "title": "得分统计量的本质与样本量效应",
       "before": 528,
-      "after": 1915,
+      "after": 1981,
       "missingInline": 0,
       "originalCritical": 2,
       "remainingChat": 0
@@ -133,7 +133,7 @@
       "id": "1794674127835.7026",
       "title": "卡方分布的定义与几何意义",
       "before": 499,
-      "after": 2550,
+      "after": 2617,
       "missingInline": 0,
       "originalCritical": 6,
       "remainingChat": 0
@@ -142,7 +142,7 @@
       "id": "1794675314787.3726",
       "title": "卡方密度的推导：随机变量换元与推前测度",
       "before": 1707,
-      "after": 3397,
+      "after": 3576,
       "missingInline": 0,
       "originalCritical": 11,
       "remainingChat": 0
@@ -151,7 +151,7 @@
       "id": "1794823301162.762",
       "title": "Fisher 与 McNemar 精确检验",
       "before": 2767,
-      "after": 3149,
+      "after": 3206,
       "missingInline": 0,
       "originalCritical": 15,
       "remainingChat": 0
@@ -160,7 +160,7 @@
       "id": "1794824112658.6914",
       "title": "实验单位、匹配与一一配对",
       "before": 1075,
-      "after": 2423,
+      "after": 2561,
       "missingInline": 0,
       "originalCritical": 2,
       "remainingChat": 0
@@ -169,7 +169,7 @@
       "id": "1794824358796.8352",
       "title": "McNemar 的独立性要求",
       "before": 942,
-      "after": 2771,
+      "after": 2897,
       "missingInline": 0,
       "originalCritical": 5,
       "remainingChat": 0
@@ -178,7 +178,7 @@
       "id": "1794907010191.1228",
       "title": "Logistic 回归与每翻倍赔率比",
       "before": 5508,
-      "after": 6099,
+      "after": 6312,
       "missingInline": 0,
       "originalCritical": 56,
       "remainingChat": 0
@@ -268,7 +268,7 @@
       "id": "1795341508450.3792",
       "title": "Borel σ-代数的生成与可测性",
       "before": 3460,
-      "after": 3560,
+      "after": 3704,
       "missingInline": 0,
       "originalCritical": 35,
       "remainingChat": 0
@@ -1649,5 +1649,13 @@
     "total": 74,
     "remaining": 54,
     "note": "Independent full-text rewrites. Prior images and code fences preserved, reference targets checked. Image content and browser rendering remain pending. Other entries are preliminary."
+  },
+  "visualEditorial": {
+    "records": 20,
+    "addedWidgets": 22,
+    "repairedExistingTypes": [
+      "sample_se"
+    ],
+    "verification": "CI browser test added; not yet run."
   }
 }
