@@ -1692,16 +1692,16 @@
     "count": 65,
     "total": 74,
     "remaining": 9,
-    "note": "65 articles deeply edited; 60 visually accepted per review record; 61–65 pending render review."
+    "note": "65 articles deeply edited and visually accepted."
   },
   "visualEditorial": {
-    "records": 60,
+    "records": 65,
     "repairedExistingTypes": [
       "sample_se"
     ],
-    "verification": "Articles 1–60 accepted per review record; 56–60 inspected from screenshot artifact 16620536147.",
+    "verification": "Articles 1–65 accepted per review record; 61–65 inspected from screenshot artifact 16620317727.",
     "initialRun": 48952126814,
-    "latestArtifactId": 16620536147,
-    "remaining": 14
+    "latestArtifactId": 16620317727,
+    "remaining": 9
   }
 }
