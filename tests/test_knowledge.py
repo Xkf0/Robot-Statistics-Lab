@@ -69,7 +69,7 @@ class Knowledge(unittest.TestCase):
             self.assertEqual(record['editorialStatus'], 'edited-pending-review')
             self.assertTrue(record['latexSolutionText'].strip())
             for field in ('latexTitle','latexSolutionText','latexSummary'):
-                for name in re.findall(r'!\\[[^\\]\\n]*\\]\\(([^)\\n]+)\\)',record.get(field) or ''):
+                for name in re.findall(r'!\[[^\]\n]*\]\(([^)\n]+)\)',record.get(field) or ''):
                     if not name.startswith(('http://','https://')):
                         self.assertTrue((KNOWLEDGE/'images'/name).is_file(), (record['id'],name))
 
