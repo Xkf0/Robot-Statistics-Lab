@@ -854,7 +854,7 @@ function _mvTeaching(c,id) {
   }else if(kind==='likelihood_curve'){
     slider('a','观测比例',a,.05,.95,.005);slider('n','样本量',n,10,200,10);var k=Math.round(n*a);a=k/n;curve(function(x){return Math.exp(k*Math.log(x/a)+(n-k)*Math.log((1-x)/(1-a)));},.001,.999,teal,'相对似然');xlabel='候选概率 p';ylabel='相对似然';marks.push([a,1]);kpi('成功次数',k+'/'+n);kpi('最大似然估计',_mvPct(a,2));note='相对似然除以最大似然，仅为比较参数而归一化峰值，不是参数概率密度。';
   }else if(kind==='normal_threshold'){
-    var z=value('z',1.96,1.645,2.576);slider('z','双侧正态临界值',z,1.645,2.576,.001);xmin=-4;xmax=4;ymax=.45;xlabel='标准正态误差 Z';ylabel='概率密度';curve(function(x){return Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);},-4,4,teal,'标准正态密度');var area=0;for(var j=0;j<2000;j++){var u=-z+(j+.5)*2*z/2000;area+=Math.exp(-u*u/2)/Math.sqrt(2*Math.PI)*2*z/2000;}marks.push([-z,Math.exp(-z*z/2)/Math.sqrt(2*Math.PI)],[z,Math.exp(-z*z/2)/Math.sqrt(2*Math.PI)]);kpi('中央概率',_mvPct(area,2));kpi('平方阈值',(z*z).toFixed(4));note='两处标记间的密度积分给出中央概率；平方后两尾合并成卡方右尾。';
+    var z=value('z',1.96,1.645,2.576);slider('z','双侧正态临界值',z,1.645,2.576,.001);xmin=-4;xmax=4;ymax=.45;xlabel='标准正态误差 Z';ylabel='概率密度';curve(function(x){return Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);},-4,4,teal,'标准正态密度');var centralArea=0;for(var j=0;j<2000;j++){var u=-z+(j+.5)*2*z/2000;centralArea+=Math.exp(-u*u/2)/Math.sqrt(2*Math.PI)*2*z/2000;}marks.push([-z,Math.exp(-z*z/2)/Math.sqrt(2*Math.PI)],[z,Math.exp(-z*z/2)/Math.sqrt(2*Math.PI)]);kpi('中央概率',_mvPct(centralArea,2));kpi('平方阈值',(z*z).toFixed(4));note='两处标记间的密度积分给出中央概率；平方后两尾合并成卡方右尾。';
   }else if(kind==='chi_square_density'){
     var df=Math.round(value('df',3,1,10));slider('df','自由度',df,1,10,1);xmin=0;xmax=25;ymax=.65;xlabel='平方和 Q';ylabel='概率密度';
     function gammaHalf(k){if(k===1)return Math.sqrt(Math.PI);if(k===2)return 1;return (k/2-1)*gammaHalf(k-2);}
@@ -910,7 +910,7 @@ function _mvTeaching(c,id) {
   s+=_mvTxt(L,T-12,ylabel,'start',13,'#374151');s+=_mvTxt(W/2,H-22,xlabel,'middle',13,'#374151');
   for(var j=0;j<=5;j++){if(!categoryTicks)s+=_mvTxt(L+j*w/5,T+h+19,(xmin+(xmax-xmin)*j/5).toFixed(xmax<=1?2:1),'middle',12);s+=_mvTxt(L-8,py(j*ymax/5)+4,(j*ymax/5).toFixed(ymax<=1?2:1),'end',12);}
   series.forEach(function(v,i){var offset=L+i*155;s+=_mvLine(offset,H-8,offset+15,H-8,v.color,3)+_mvTxt(offset+20,H-4,v.label,'start',11,v.color);});
-  if(area)s+='<polygon data-integral-area="true" points="'+area.map(function(t){return px(t[0])+','+py(t[1]);}).join(' ')+'" fill="#0d9488" fill-opacity=".22" stroke="none"/>';
+  if(Array.isArray(area))s+='<polygon data-integral-area="true" points="'+area.map(function(t){return px(t[0])+','+py(t[1]);}).join(' ')+'" fill="#0d9488" fill-opacity=".22" stroke="none"/>';
   series.forEach(function(v,i){if(bars&&i===0){var bw=Math.min(65,w/(xmax-xmin+1)*.72);v.pts.forEach(function(t){s+='<rect x="'+(px(t[0])-bw/2)+'" y="'+py(t[1])+'" width="'+bw+'" height="'+(T+h-py(t[1]))+'" fill="'+v.color+'" opacity=".7"/>';});return;}var path='',prev=null;v.pts.forEach(function(t){if(!isFinite(t[1])||t[1]>ymax||t[1]<0){prev=null;return;}path+=(prev?'L':'M')+px(t[0]).toFixed(2)+' '+py(t[1]).toFixed(2)+' ';prev=t;});s+='<path d="'+path+'" fill="none" stroke="'+v.color+'" stroke-width="2.6"/>';});
   marks.forEach(function(t){if(t[1]<=ymax)s+='<circle cx="'+px(t[0])+'" cy="'+py(t[1])+'" r="5" fill="#d97706" stroke="#fff" stroke-width="1.5"/>';});
   return {stage:_mvSvg(W,H,s,xlabel+' 与 '+ylabel),controls:controls,kpis:kpis,note:note};
