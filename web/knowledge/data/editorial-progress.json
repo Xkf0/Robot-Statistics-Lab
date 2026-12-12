@@ -1701,16 +1701,19 @@
     "count": 74,
     "total": 74,
     "remaining": 0,
-    "note": "All 74 articles deeply edited; 70 visually accepted per review record; 71–74 pending render review."
+    "note": "All 74 articles deeply edited; 73 visually accepted; article 72 pending re-review."
   },
   "visualEditorial": {
-    "records": 70,
+    "records": 73,
     "repairedExistingTypes": [
       "sample_se"
     ],
-    "verification": "Articles 1–70 accepted per review record; 66–70 inspected from screenshot artifact 16619903919.",
+    "verification": "Articles 1–71 and 73–74 accepted per review record; article 72 Markdown heading fixed in 81080f7 and pending screenshot re-review.",
     "initialRun": 48952126814,
-    "latestArtifactId": 16619903919,
-    "remaining": 4
+    "latestArtifactId": 16620304618,
+    "remaining": 1,
+    "pendingTextIds": [
+      "1796443612563.3567"
+    ]
   }
 }
