@@ -1,0 +1,414 @@
+/* Extracted Mnemosyne renderer styles (LaTeX, images, widgets). */
+    .img-frame {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      margin-top: 8px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      overflow: hidden;
+      line-height: 0;
+    }
+    .img-frame.is-card { margin: 12px auto; border-radius: 8px; }
+    .img-frame img.math-image,
+    .img-frame img.math-image-card {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .img-frame:hover img.math-image,
+    .img-frame:hover img.math-image-card { opacity: 0.9; }
+    /* LaTeX 行内图片也套同一个 .img-frame：右上/右下改宽、左上旋转 */
+    .img-frame img.latex-inline-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      cursor: pointer;
+    }
+    .latex-content .img-frame { margin: 12px auto; }
+    /* 纯白 PDF 截图：图框是一扇"真窗"——把页面固定场景克隆进框内（随视口
+       对齐、动画同步），白底经 multiply 透出，小丘弧线、飘落花瓣、右上角
+       阳光都原样出现；平时无框，悬停/拖动时才显示方框与手柄 */
+    .img-frame.is-paper {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      isolation: isolate;
+    }
+    .img-frame.is-paper > .paper-scene {
+      position: absolute;
+      top: 0; left: 0; right: auto; bottom: auto;
+      z-index: -1;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+    }
+    /* 图框内按「远→近」叠上各级卡片底色（含 --ui-alpha 半透明），
+       让白底 multiply 和真实页面 + 卡片叠加后的颜色混合 */
+    .img-frame.is-paper > .paper-tint {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+    .img-frame.is-paper img.math-image,
+    .img-frame.is-paper img.math-image-card,
+    .img-frame.is-paper img.latex-inline-img { mix-blend-mode: multiply; }
+    .img-frame.is-paper:hover,
+    .img-frame.is-paper:active,
+    .img-frame.is-paper.is-resizing {
+      border-color: rgba(114, 94, 150, 0.35);
+    }
+    .img-frame.is-paper:hover { box-shadow: 0 3px 12px rgba(74, 61, 107, 0.12); }
+    .img-frame.is-resizing,
+    .img-frame.is-paper.is-resizing { border-color: #b23a63; }
+    .img-frame.is-resizing img { opacity: 1 !important; }
+
+    /* ===== LaTeX（KaTeX）渲染：字号 = 父级字号 × 可调缩放；宽公式只在自身区域横向滚动，绝不撑破手机宽度 ===== */
+    .latex-content {
+      display: inline-block;
+      max-width: 100%;
+      font-size: calc(1em * var(--latex-scale, 1));
+      color: var(--latex-color, #000);
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+    .latex-content .katex { font-size: 1.08em; }
+    .latex-content .katex-display {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0;
+      margin: 0.35em 0;
+    }
+    .latex-content .katex-display > .katex { white-space: nowrap; }
+    /* LaTeX 正文内的行内图片（![alt](filename)）：保持在原段落位置，不放大、不撑破容器 */
+    .latex-content .latex-inline-img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 12px auto;
+      border-radius: 8px;
+    }
+    /* 左图右文卡片（::: imgcard ... :::）：还原分享页的「图片 + 说明」排布 */
+    .latex-img-card {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      margin: 14px 0;
+      max-width: 100%;
+    }
+    .latex-img-card.side-right { flex-direction: row-reverse; }
+    .latex-img-card-media { flex: 0 0 auto; max-width: 45%; }
+    .latex-img-card-media .latex-inline-img {
+      display: block;
+      max-width: 100%;
+      margin: 0;
+      border-radius: 8px;
+    }
+    .latex-img-card-body { flex: 1 1 auto; min-width: 0; }
+    .latex-img-card-body > .latex-content { display: block; }
+    @media (max-width: 640px) {
+      .latex-img-card, .latex-img-card.side-right { flex-direction: column; }
+      .latex-img-card-media { max-width: 100%; }
+      .latex-img-card-media .latex-inline-img { width: 100% !important; height: auto !important; }
+    }
+    /* 「我的文字总结」：LaTeX 视图正文前，用户手写总结的独立栏目（与正文明显区分） */
+    .latex-own-summary {
+      text-align: left;
+      margin: 6px 0 10px 0;
+      padding: 10px 14px 12px 14px;
+      border: 1px solid #e0e7ff;
+      border-left: 4px solid #6366f1;
+      border-radius: 10px;
+      background: #f5f7ff;
+      max-width: 100%;
+    }
+    .latex-own-summary-head {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: #6366f1;
+      margin-bottom: 4px;
+    }
+    .latex-own-summary .latex-content { display: block; text-align: left; }
+    .latex-own-summary .latex-content p,
+    .latex-own-summary .latex-content h1,
+    .latex-own-summary .latex-content h2,
+    .latex-own-summary .latex-content h3,
+    .latex-own-summary .latex-content h4,
+    .latex-own-summary .latex-content h5,
+    .latex-own-summary .latex-content h6,
+    .latex-own-summary .latex-content ul,
+    .latex-own-summary .latex-content ol,
+    .latex-own-summary .latex-content li,
+    .latex-own-summary .latex-content blockquote,
+    .latex-own-summary .latex-content table { text-align: left; }
+    /* 只有真正的独立公式居中；总结里的普通文字不允许被 $$...$$ 包成整段居中 */
+    .latex-own-summary .latex-content .katex-display { text-align: center; }
+    /* 「提纲」：LaTeX 视图标题/定理陈述上方，本篇涵盖要点的独立栏目（与正文、文字总结合并区分） */
+    .latex-own-outline {
+      text-align: left;
+      margin: 4px 0 8px 0;
+      padding: 10px 14px 12px 14px;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid #0ea5e9;
+      border-radius: 10px;
+      background: #f0f9ff;
+      max-width: 100%;
+    }
+    .add-question-panel label { display: flex; align-items: flex-start; gap: 8px; line-height: 1.55; }
+    .add-question-panel label > input[type=checkbox] { flex: 0 0 auto; width: 16px; height: 16px; margin: 2px 0 0 0; }
+    .add-question-panel .aq-hand-title input { width: 100%; padding: 8px 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 13px; font-family: inherit; box-sizing: border-box; }
+    .add-question-panel .aq-sub { margin-left: 24px; }
+    .latex-own-outline-head {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: #0284c7;
+      margin-bottom: 4px;
+    }
+    .latex-own-outline .latex-content { display: block; }
+    .fisher-widget { max-width: 560px; margin: 16px auto; padding: 14px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; color: #1f2937; box-sizing: border-box; }
+    .fisher-widget svg { display: block; width: 100%; height: auto; }
+    .fisher-widget label { display: block; font-size: 13px; margin-top: 8px; }
+    .fisher-widget strong { float: right; }
+    .fisher-widget input { display: block; width: 100%; margin: 10px 0; accent-color: #3276c5; touch-action: auto; }
+    .fisher-extra { font-size: 13px; padding-top: 6px; border-top: 1px solid #eee; }
+    .chi-distribution { background: rgba(255,255,255,.82); color: #20252b; overflow: hidden; }
+    .chi-distribution .chi-dist-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; color: #8b929a; font-size: 13px; margin: 2px 0 8px; }
+    .chi-distribution .chi-dist-legend .selected { color: #344054; font-weight: 600; }
+    .chi-distribution .chi-dist-legend i { display: inline-block; width: 20px; height: 3px; border-radius: 3px; vertical-align: middle; margin-right: 5px; }
+    .chi-distribution .chi-dist-prob { background: rgba(231,232,235,.48); text-align: center; padding: 12px 4px; margin: 8px -16px 12px; min-height: 27px; }
+    .chi-distribution .chi-dist-control { display: grid; grid-template-columns: 25px 40px minmax(0,1fr); gap: 8px; align-items: center; margin: 8px 0; font-size: 13px; }
+    .chi-distribution .chi-dist-control strong { font-weight: 500; font-size: 12px; }
+    .chi-distribution input[type=range] { width: 100%; accent-color: #1689e8; margin: 0; }
+    .mnemo-stat[data-type="table"] { background: rgba(255,255,255,.72); color: #20252b; box-shadow: 0 5px 20px rgba(30,45,60,.04); }
+    .mnemo-stat[data-type="table"] .mnemo-stat-hint { color: #6b7280; font-size: 13px; margin-bottom: 18px; }
+    .mnemo-stat[data-type="table"] .mnemo-stat-grid { display: grid; grid-template-columns: 1fr 2fr 1fr .9fr; align-items: stretch; }
+    .mnemo-stat[data-type="table"] .mnemo-stat-grid > span { padding: 11px 12px; border-bottom: 1px solid #e5e7eb; min-width: 0; }
+    .mnemo-stat[data-type="table"] .mnemo-stat-grid .mnemo-stat-active { background: rgba(13,148,136,.11); color: #0d9488; text-align: center; border-radius: 8px; font-size: 22px; font-weight: 750; }
+    .mnemo-stat[data-type="table"] .mnemo-stat-grid .mnemo-stat-active small { display: block; color: #6b7280; font-size: 11px; font-weight: 400; margin-top: 5px; }
+    .mnemo-stat[data-type="table"] .mnemo-stat-grid .mnemo-stat-number { font-weight: 700; }
+    .mnemo-stat[data-type="table"] label { color: #6b7280; font-size: 13px; }
+    .mnemo-stat[data-type="table"] input[type=range] { accent-color: #0d9488; margin: 13px 0 2px; }
+    .mnemo-stat[data-type="table"] .mnemo-stat-ticks { display: flex; justify-content: space-between; font-size: 11px; color: #6b7280; }
+    .mnemo-stat[data-type="table"] .mnemo-stat-results { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; border-top: 1px solid #e5e7eb; margin-top: 20px; padding-top: 18px; }
+    .mnemo-stat[data-type="table"] .mnemo-stat-results span { color: #6b7280; font-size: 12px; }
+    .mnemo-stat[data-type="table"] .mnemo-stat-results strong { display: block; color: #20252b; font-size: 26px; margin-top: 4px; }
+    .mnemo-stat[data-type="table"] button { width: 100%; border: 1px solid #d1d5db; border-radius: 18px; background: transparent; padding: 6px; margin-top: 15px; color: inherit; cursor: pointer; }
+    .mnemo-stat[data-type="permutation"] { background: rgba(255,255,255,.8); color: #20252b; box-shadow: 0 5px 20px rgba(30,45,60,.04); }
+    .mnemo-stat[data-type="permutation"] .mnemo-perm-title { font-weight: 700; font-size: 17px; margin-bottom: 8px; }
+    .mnemo-stat[data-type="permutation"] .mnemo-perm-legend { display: flex; gap: 20px; color: #5b6470; font-size: 13px; margin-bottom: 12px; }
+    .mnemo-stat[data-type="permutation"] .mnemo-perm-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+    .mnemo-stat[data-type="permutation"] svg { display: block; width: 100%; height: auto; }
+    .mnemo-stat[data-type="permutation"] label { display: block; color: #6b7280; font-size: 13px; }
+    .mnemo-stat[data-type="permutation"] label strong { float: right; color: #20252b; font-size: 16px; }
+    .mnemo-stat[data-type="permutation"] input[type=range] { accent-color: #0d9488; margin: 13px 0 2px; }
+    .mnemo-stat[data-type="permutation"] .mnemo-stat-ticks { display: flex; justify-content: space-between; color: #6b7280; font-size: 11px; }
+    .mnemo-perm-results { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 17px 0 12px; }
+    .mnemo-perm-results span { display: block; color: #6b7280; font-size: 12px; }
+    .mnemo-perm-results strong { display: block; font-size: 24px; margin-top: 4px; }
+    .mnemo-perm-note { color: #6b7280; font-size: 12px; margin: 12px 0; }
+    .mnemo-stat[data-type="permutation"] button { width: 100%; border: 1px solid #d1d5db; border-radius: 18px; background: transparent; padding: 6px; color: inherit; cursor: pointer; }
+    /* 声明式统计演示卡（```mnemo-viz）：wilson / mcnemar / logistic / gee / pearson / exact / likelihood / permute / rule */
+    .mnemo-viz { display: block; max-width: 780px; margin: 18px auto; padding: 16px 18px 14px; border: 1px solid #e2e6ea; border-radius: 20px; background: rgba(255,255,255,.86); color: #20252b; font-size: 14px; line-height: 1.55; box-shadow: 0 6px 20px rgba(31,41,55,.05); }
+    .mnemo-viz .mv-svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .mnemo-viz .mv-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .mnemo-viz .mv-tab, .mnemo-viz .mv-btn { border: 1px solid #d5dbe1; border-radius: 999px; background: #fff; color: #4b5563; padding: 5px 13px; font: inherit; font-size: 13px; cursor: pointer; transition: background .12s, border-color .12s, color .12s; }
+    .mnemo-viz .mv-tab[aria-pressed="true"], .mnemo-viz .mv-tab.mv-on { background: #eef2f4; border-color: #c8d0d6; color: #111827; font-weight: 600; }
+    .mnemo-viz .mv-btn:hover, .mnemo-viz .mv-tab:hover { border-color: #9aa6b2; }
+    .mnemo-viz .mv-range { display: block; margin-top: 9px; color: #5b6470; font-size: 13px; }
+    .mnemo-viz .mv-range > span { display: flex; justify-content: space-between; gap: 12px; }
+    .mnemo-viz .mv-range b { color: #111827; font-weight: 700; }
+    .mnemo-viz .mv-range input[type=range] { width: 100%; margin: 6px 0 0; accent-color: #0d9488; }
+    .mnemo-viz .mv-kpis { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px 22px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e8ebee; }
+    .mnemo-viz .mv-kpis > div { min-width: 0; }
+    .mnemo-viz .mv-kpis span { display: block; color: #6b7280; font-size: 12px; }
+    .mnemo-viz .mv-kpis strong { display: block; margin-top: 2px; color: #111827; font-size: 21px; line-height: 1.25; font-weight: 700; }
+    .mnemo-viz .mv-kpis strong.mv-teal { color: #0d9488; }
+    .mnemo-viz .mv-kpis strong.mv-orange { color: #c96a12; }
+    .mnemo-viz .mv-note { margin: 10px 0 0; color: #6b7280; font-size: 12px; }
+    .mnemo-viz .mv-msg { margin: 10px 0 0; color: #374151; font-size: 13px; }
+    .mnemo-viz .mv-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0 2px; color: #5b6470; font-size: 12px; }
+    .mnemo-viz .mv-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .mnemo-viz .mv-seed-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin: 4px 0 8px; }
+    .mnemo-viz .mv-seed { border: 1px solid #e2e6ea; border-radius: 12px; padding: 9px 10px; }
+    .mnemo-viz .mv-seed-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+    .mnemo-viz .mv-seed-head b { font-size: 15px; }
+    .mnemo-viz .mv-seed-row { display: flex; gap: 4px; margin-top: 7px; }
+    .mnemo-viz .mv-cell { width: 10px; height: 16px; border-radius: 3px; background: #e3e6e9; flex: 0 0 auto; }
+    .mnemo-viz .mv-cell.ok { background: #0d9488; }
+    .mnemo-viz .mv-radio { display: block; flex: 1 1 100%; margin: 3px 0; cursor: pointer; color: #374151; font-size: 13px; }
+    .mnemo-viz .mv-radio input { margin-right: 7px; accent-color: #0d9488; }
+    .mnemo-viz .mv-block { border: 1px solid #e2e6ea; border-radius: 12px; padding: 8px 10px; margin: 7px 0; }
+    .mnemo-viz .mv-block-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #374151; }
+    .mnemo-viz .mv-block-row { display: flex; gap: 5px; align-items: center; margin-top: 6px; }
+    .mnemo-viz .mv-block-row em { width: 14px; color: #6b7280; font-style: normal; font-size: 12px; }
+    .mnemo-viz .mv-block-row .mv-cell { width: 17px; height: 19px; }
+    @media (max-width: 620px) {
+      .mnemo-viz { padding: 12px; border-radius: 14px; }
+      .mnemo-viz .mv-kpis { grid-template-columns: 1fr; gap: 8px; }
+      .mnemo-viz .mv-seed-grid { grid-template-columns: 1fr; }
+    }
+    /* 交互式卡方小部件（LaTeX 长字段里 ```chisquare 嵌入）：可拖动柱顶的柱状图 */
+    .chi-widget {
+      display: block;
+      max-width: 560px;
+      margin: 12px auto;
+      padding: 10px 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      background: #fff;
+      color: #1f2937;
+      font-size: calc(14px * var(--latex-scale, 1));
+    }
+    .chi-widget .chi-svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+    .chi-axis { stroke: #9ca3af; stroke-width: 1.5; }
+    .chi-bar { fill: #6366f1; opacity: .85; }
+    .chi-exp { stroke: #f59e0b; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .chi-val { font-size: 13px; font-weight: 700; fill: #111827; }
+    .chi-cat { font-size: 13px; fill: #4b5563; }
+    .chi-ctr { font-size: 11px; fill: #6b7280; }
+    .chi-hit { fill: transparent; cursor: ns-resize; touch-action: none; }
+    .chi-readout { margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: #374151; text-align: center; }
+    .chi-readout b { color: #111827; }
+    .chi-crit { margin-top: 4px; font-size: 12.5px; color: #6b7280; }
+    .chi-over { color: #dc2626; }
+    .chi-verdict.reject { color: #dc2626; font-weight: 600; }
+    .chi-verdict.ok { color: #059669; font-weight: 600; }
+    .chi-hint { margin-top: 6px; font-size: 12px; color: #94a3b8; text-align: center; }
+    .chi-fail { background: #fef2f2; color: #b91c1c; }
+    /* LearningViz card: four observed counts and their live chi-square contributions. */
+    .chi-widget.chi-learning { max-width: 780px; padding: 0; overflow: hidden; border-radius: 30px; background: #fff; }
+    .chi-learning .chi-columns { display: grid; grid-template-columns: 1fr 1fr; }
+    .chi-learning .chi-left { padding: 18px 14px 16px; background: #f4f4f4; border-right: 1px solid #ddd; }
+    .chi-learning .chi-right { padding: 78px 24px 20px; }
+    .chi-learning .chi-formula { min-height: 48px; text-align: center; font-family: Georgia, serif; font-size: 21px; color: #333; }
+    .chi-learning .chi-result { text-align: center; font-family: Georgia, serif; font-size: 20px; color: #777; margin: 8px 0 12px; }
+    .chi-learning .chi-message { min-height: 48px; text-align: center; font-family: Georgia, serif; font-size: 16px; color: #333; }
+    .chi-learning .chi-control { display: grid; grid-template-columns: 88px 25px 1fr; gap: 7px; align-items: center; margin: 13px 0; font-size: 14px; }
+    .chi-learning input[type=range] { width: 100%; height: 26px; margin: 0; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; }
+    .chi-learning input[type=range]::-webkit-slider-runnable-track { height: 24px; border-radius: 20px; background: #e9e9e9; }
+    .chi-learning input[type=range]::-moz-range-track { height: 24px; border-radius: 20px; background: #e9e9e9; }
+    .chi-learning input[type=range]::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 19px; height: 19px; margin-top: 2px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0002; }
+    .chi-learning input[type=range]::-moz-range-thumb { width: 19px; height: 19px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0002; }
+    .chi-learning .chi-categories { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 10px; }
+    .chi-learning .chi-category-head { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 12px; }
+    .chi-learning .chi-category-name { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 2px solid var(--chi-color); border-radius: 50%; color: #111; font-weight: 700; }
+    .chi-learning .chi-category-meta { color: #666; font-size: 11px; margin: 3px 0; white-space: nowrap; }
+    .chi-learning .chi-mini-bar { height: 12px; position: relative; background: #f5f5f5; border-radius: 4px; }
+    .chi-learning .chi-mini-fill { display: block; height: 100%; width: 0; background: var(--chi-color); border-radius: 4px; }
+    .chi-learning .chi-expected-marker { position: absolute; top: -3px; height: 18px; width: 2px; background: #1683ff; }
+    .chi-learning .chi-total { display: flex; justify-content: space-between; border-top: 1px solid #eee; margin-top: 15px; padding-top: 10px; font-size: 12px; font-weight: 700; }
+    .chi-learning .chi-total-track { position: relative; display: flex; overflow: hidden; height: 11px; margin-top: 6px; border-radius: 4px; background: #f3f4f6; }
+    .chi-learning .chi-total-segment { display: block; height: 100%; }
+    .chi-learning .chi-cutoff { position: absolute; right: 0; top: 0; bottom: 0; width: 2px; background: #1683ff; }
+    @media (max-width: 650px) {
+      .chi-widget.chi-learning { width: 100%; max-width: 100%; box-sizing: border-box; }
+      .chi-learning .chi-columns { grid-template-columns: 1fr; }
+      .chi-learning .chi-left { border-right: 0; border-bottom: 1px solid #ddd; min-width: 0; }
+      .chi-learning .chi-right { padding: 20px 14px; min-width: 0; }
+      .chi-learning .chi-categories { grid-template-columns: 1fr; }
+      .chi-learning .chi-category-head { flex-wrap: wrap; }
+      .chi-learning .chi-category-meta { white-space: normal; }
+      .chi-learning .chi-control { grid-template-columns: minmax(56px, auto) 26px minmax(0, 1fr); font-size: 13px; gap: 5px; }
+      .chi-learning .chi-formula { font-size: 17px; }
+      .chi-learning .chi-result { font-size: 16px; white-space: normal; }
+      .chi-learning .chi-message { font-size: 14px; }
+      .chi-learning .chi-total { font-size: 11.5px; }
+    }
+    /* 复习卡答案「公式 / 图片」切换按钮 */
+    .answer-view-toggle {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin: 10px 0 6px;
+    }
+    .answer-view-toggle button {
+      font-size: 12px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1px solid #ddd;
+      background: #fff;
+      color: #666;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .answer-view-toggle button.active {
+      border-color: var(--primary, #6366f1);
+      color: var(--primary, #6366f1);
+      background: #eef2ff;
+      font-weight: 600;
+    }
+    /* 单条「看原图 / 看公式」切换按钮（每个知识点/题目/方法各自独立） */
+    .item-view-btn {
+      font-size: 12px;
+      padding: 2px 10px;
+      margin-left: 6px;
+      border-radius: 999px;
+      border: 1px solid var(--primary, #6366f1);
+      background: #fff;
+      color: var(--primary, #6366f1);
+      cursor: pointer;
+      vertical-align: middle;
+      transition: all .15s ease;
+    }
+    .item-view-btn:hover { background: #eef2ff; }
+    @media (max-width: 640px) {
+      .latex-content .katex { font-size: 1em; }
+    }
+    /* LaTeX 模式的「Markdown 文档」渲染：标题/列表/表格/代码/引用/段落 */
+    .latex-content.latex-doc { display: block; }
+    .latex-size-small { font-size: 0.85em; }
+    .latex-size-large { font-size: 1.25em; }
+    .latex-size-xlarge { font-size: 1.5em; }
+    .latex-doc p { margin: 0.4em 0; }
+    .latex-doc p:first-child { margin-top: 0; }
+    .latex-doc p:last-child { margin-bottom: 0; }
+    .latex-doc h1, .latex-doc h2, .latex-doc h3, .latex-doc h4, .latex-doc h5, .latex-doc h6 {
+      margin: 0.6em 0 0.35em; line-height: 1.3; font-weight: 700;
+    }
+    .latex-doc h1 { font-size: 1.6em; }
+    .latex-doc h2 { font-size: 1.42em; }
+    .latex-doc h3 { font-size: 1.28em; }
+    .latex-doc h4 { font-size: 1.16em; }
+    .latex-doc h5 { font-size: 1.08em; }
+    .latex-doc h6 { font-size: 1.03em; }
+    .latex-doc ul, .latex-doc ol { margin: 0.35em 0; padding-left: 1.5em; }
+    .latex-doc li { margin: 0.15em 0; }
+    .latex-doc blockquote {
+      margin: 0.45em 0; padding: 0.2em 0.8em; border-left: 3px solid #cbd5e1; color: #475569;
+    }
+    .latex-doc code {
+      background: #f1f5f9; padding: 0.05em 0.32em; border-radius: 4px; font-size: 0.88em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+
+body.mnemo-export { margin:0; padding:24px; background:#f5f7fb; color:#1f2937; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; }
+.mnemo-layout { display:grid; grid-template-columns:280px minmax(0,1fr); gap:18px; max-width:1200px; margin:0 auto; }
+.mnemo-list { max-height:calc(100vh - 80px); overflow:auto; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:10px; }
+.mnemo-list button { display:block; width:100%; text-align:left; border:0; background:transparent; padding:8px; border-radius:8px; cursor:pointer; font:inherit; color:#334155; }
+.mnemo-list button:hover, .mnemo-list button.active { background:#eef2ff; }
+.mnemo-record { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:24px; box-shadow:0 6px 24px rgba(30,45,60,.05); }
+.mnemo-index { color:#64748b; font-size:12px; margin-bottom:8px; }
+.mnemo-title { font-size:1.25em; font-weight:700; margin-bottom:14px; }
+.mnemo-solution { margin-top:16px; }
+.mnemo-empty { color:#94a3b8; font-weight:400; }
+@media(max-width:800px){.mnemo-layout{grid-template-columns:1fr}.mnemo-list{max-height:220px}}

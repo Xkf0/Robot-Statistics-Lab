@@ -1,0 +1,39 @@
+import json, unittest
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+KNOWLEDGE=ROOT/'web'/'knowledge'
+
+class Knowledge(unittest.TestCase):
+    def test_bundle(self):
+        data=json.loads((KNOWLEDGE/'data'/'mathProblems.json').read_text(encoding='utf-8'))
+        records=data['records']
+        self.assertEqual(data['count'],74)
+        self.assertEqual(len(records),74)
+        self.assertEqual(len({str(r['id']) for r in records}),74)
+        for r in records:
+            self.assertTrue(r.get('indexTitle') or r.get('title'), r.get('id'))
+            text=(r.get('solutionText') or '').strip() or (r.get('latexSolutionText') or '').strip()
+            images=(r.get('titleImage') or [])+(r.get('latexTitleImage') or [])+(r.get('solutionImages') or [])+(r.get('latexSolutionImages') or [])
+            self.assertTrue(text or images, r.get('id'))
+
+    def test_images_and_renderer(self):
+        data=json.loads((KNOWLEDGE/'data'/'mathProblems.json').read_text(encoding='utf-8'))
+        missing=[]
+        for r in data['records']:
+            for key in ('titleImage','latexTitleImage','solutionImages','latexSolutionImages'):
+                for item in r.get(key) or []:
+                    name=item.get('file') if isinstance(item,dict) else item
+                    if name and not (KNOWLEDGE/'images'/name).is_file():
+                        missing.append(name)
+        self.assertEqual(missing,[])
+        self.assertEqual(len(list((KNOWLEDGE/'images').iterdir())),410)
+        self.assertTrue((KNOWLEDGE/'renderer'/'mnemo-renderer.js').is_file())
+        self.assertTrue((KNOWLEDGE/'renderer'/'mnemo-renderer.css').is_file())
+        self.assertTrue((KNOWLEDGE/'renderer'/'katex'/'katex.min.js').is_file())
+        self.assertTrue((KNOWLEDGE/'renderer'/'katex'/'katex.min.css').is_file())
+
+    def test_no_github_redirects(self):
+        app=(ROOT/'web'/'app.js').read_text(encoding='utf-8')
+        data=(ROOT/'web'/'data.js').read_text(encoding='utf-8')
+        self.assertNotIn('github.com', (app+data).lower())

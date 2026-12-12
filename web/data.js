@@ -1,7 +1,6 @@
 const ACT=[ [0,1,2,7,9],[0,3,6,10,9],[1,3,6,10,8],[0,4,4,10,9] ];
 const budgets=[12,25,50,100,200];
 const actRows=(seed=false)=>ACT.flatMap((r,i)=>r.map((k,j)=>`${seed?'seed'+i:'b'+i+'-'+j},${budgets[j]},${k},10`)).join('\n');
-const source='https://github.com/Xkf0/From_12_to_200_Demonstration_and_related_math_knowledge/blob/main/';
 const methods=[
 ['Wilson 得分区间','单模型成功率究竟有多可靠？','单组','独立同分布的二元回合','p̂ = k/n；反演 n(p̂−p)²/[p(1−p)] ≤ z²','bernoulli,binomial,clt,score,inversion,coverage',{a:28,n:40}],
 ['Fisher 精确检验','两个独立模型的成功率是否有差异？','独立比较','两组独立，组内同率','固定总成功数 K，P(X=x)=C(n₁,x)C(n₂,K−x)/C(n₁+n₂,K)','conditional,hypergeom,pvalue,exact',{a:49,n:150,b:3,t:110}],
