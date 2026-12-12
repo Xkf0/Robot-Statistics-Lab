@@ -806,7 +806,7 @@ function _mvHypocycloid(c, id) {
 function _mnemoVizHtml(body) {
   var c;
   try { c = JSON.parse(body); } catch (e) { return ''; }
-  if (!c || ['wilson', 'mcnemar', 'logistic', 'gee', 'pearson', 'exact', 'likelihood', 'permute', 'rule', 'ellipse', 'hypocycloid', 'odds_delta', 'sample_se', 'score_curve', 'score_n', 'bernoulli_moments', 'binomial_normal', 'likelihood_curve', 'normal_threshold', 'chi_square_density', 'knowledge_chain', 'gee_weight', 'gradient_balance', 'parallel_estimation'].indexOf(String(c.type)) < 0) return '';
+  if (!c || ['wilson', 'mcnemar', 'logistic', 'gee', 'pearson', 'exact', 'likelihood', 'permute', 'rule', 'ellipse', 'hypocycloid', 'odds_delta', 'sample_se', 'score_curve', 'score_n', 'bernoulli_moments', 'binomial_normal', 'likelihood_curve', 'normal_threshold', 'chi_square_density', 'knowledge_chain', 'gee_weight', 'gradient_balance', 'parallel_estimation', 'score_pearson', 'pearson_blocks', 'rn_mass', 'coin_mapping'].indexOf(String(c.type)) < 0) return '';
   var id = 'mnemo-viz-' + (++_mvSeq);
   _mvReg[id] = JSON.parse(JSON.stringify(c));
   setTimeout(function () { var el = document.getElementById(id); if (el) _mnemoVizDraw(el); }, 0);
@@ -871,6 +871,28 @@ function _mvTeaching(c,id) {
     curve(function(x){return 7*(1-x);},0,1,teal,'七次成功：正贡献');
     curve(function(x){return 3*x;},0,1,orange,'三次失败：负贡献绝对值');
     marks.push([q,7*(1-q)],[q,3*q]);kpi('成功梯度',(7*(1-q)).toFixed(2));kpi('失败梯度',(-3*q).toFixed(2));kpi('总梯度',(7-10*q).toFixed(2));note='正负梯度在 p = 0.7 时抵消；纵轴展示贡献绝对值。';
+
+  }else if(kind==='score_pearson'){
+    slider('q','零假设成功率',q,.01,.99,.01);slider('a','观测成功比例',a,.05,.95,.005);slider('n','测试次数',n,10,200,10);
+    var k=Math.round(n*a),rr=k-n*q,one=rr*rr/(n*q),two=rr*rr/(n*(1-q));
+    bars=true;xmin=-.5;xmax=2.5;ymax=Math.max(1,one+two)*1.2;xlabel='成功贡献（0）、失败贡献（1）、总得分（2）';ylabel='平方贡献';
+    series=[{pts:[[0,one],[1,two],[2,one+two]],color:teal,label:'Pearson 与得分恒等'}];kpi('成功贡献',one.toFixed(3));kpi('失败贡献',two.toFixed(3));kpi('总量 = 得分统计量',(one+two).toFixed(3));note='观测成功数按整数取整。两个类别贡献之和严格等于单比例得分统计量。';
+  }else if(kind==='pearson_blocks'){
+    var counts=(c.counts||[3,9,3,6]).map(Number);for(var i=0;i<4;i++)slider('g'+i,'种子 '+(i+1)+' 成功次数',counts[i],0,10,1);
+    var total=counts.reduce(function(a,b){return a+b;},0),pp=total/40,variance=10*pp*(1-pp);
+    var pts=counts.map(function(x,i){return [i+1,variance?Math.pow(x-10*pp,2)/variance:0];});
+    bars=true;xmin=.5;xmax=4.5;ymax=Math.max(1,...pts.map(function(t){return t[1];}))*1.2;xlabel='种子编号';ylabel='卡方贡献';series=[{pts:pts,color:teal,label:'各区块平方贡献'}];
+    kpi('合并成功率',_mvPct(pp,1));kpi('Pearson 总量',variance?pts.reduce(function(s,t){return s+t[1];},0).toFixed(4):'未定义');note=variance?'每个种子 10 次测试；共同概率由全部 40 次回合估计。':'共同概率位于边界，统计量未定义；零高度仅为占位。';
+  }else if(kind==='rn_mass'){
+    var aa=value('a',.2,0,1),bb=value('b',.8,0,1);slider('a','区间左端候选值',aa,0,1,.01);slider('b','区间右端候选值',bb,0,1,.01);var lo=Math.min(aa,bb),hi=Math.max(aa,bb);
+    ymax=2.2;xlabel='位置 x';ylabel='线密度 f(x)';curve(function(x){return 2*x;},0,1,teal,'线密度 f(x)=2x');marks.push([lo,2*lo],[hi,2*hi]);kpi('区间长度',(hi-lo).toFixed(3));kpi('区间质量',(hi*hi-lo*lo).toFixed(3));kpi('平均线密度',hi>lo?(hi+lo).toFixed(3):'未定义');note='两标记间曲线下的面积等于质量；单点长度及其积分质量均为零。';
+  }else if(kind==='coin_mapping'){
+    var tab=Number(c.tab)===1?1:0,ys=tab?[1,1,1,0]:[2,1,1,0],ss='';
+    ['HH','HT','TH','TT'].forEach(function(t,i){var y=25+i*65;ss+='<rect x="30" y="'+y+'" width="155" height="42" rx="7" fill="#edf4f3" stroke="#64748b"/>'+_mvTxt(107,y+26,t+'  (1/4)','middle',15);});
+    var dest=tab?[0,1]:[0,1,2];dest.forEach(function(t){var y=35+(dest.length-1-t)*100,pr=ys.filter(function(x){return x===t;}).length/4;ss+='<rect x="490" y="'+y+'" width="200" height="48" rx="7" fill="#e6f5f2" stroke="#0d9488"/>'+_mvTxt(590,y+29,t+'  概率 '+_mvPct(pr,0),'middle',15);});
+    ys.forEach(function(t,i){var y=46+i*65,y2=59+(dest.length-1-t)*100;ss+=_mvLine(185,y,490,y2,'#64748b',1.6)+'<path d="M483 '+(y2-4)+'L490 '+y2+'L483 '+(y2+4)+'" fill="none" stroke="#64748b"/>';});
+    controls='<button type="button" class="mv-tab" aria-pressed="'+(tab===0)+'" onclick="_mnemoVizSet(\''+id+'\',\'tab\',0)">正面次数 X</button><button type="button" class="mv-tab" aria-pressed="'+(tab===1)+'" onclick="_mnemoVizSet(\''+id+'\',\'tab\',1)">至少一次正面 Y</button>';
+    return {stage:_mvSvg(720,300,ss,'确定映射与诱导分布'),controls:controls,kpis:'',note:'原始四个样本点概率不变，映射改变输出分布。'};
   }else if(kind==='parallel_estimation'){
     var ss='';function node(x,y,w,label){ss+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="48" rx="8" fill="#e6f5f2" stroke="#0d9488"/>'+_mvTxt(x+w/2,y+29,label,'middle',15,'#14534e','600');}
     node(160,10,400,'共同的 Bernoulli 边际模型');
@@ -892,7 +914,7 @@ function _mvTeaching(c,id) {
   marks.forEach(function(t){if(t[1]<=ymax)s+='<circle cx="'+px(t[0])+'" cy="'+py(t[1])+'" r="5" fill="#d97706" stroke="#fff" stroke-width="1.5"/>';});
   return {stage:_mvSvg(W,H,s,xlabel+' 与 '+ylabel),controls:controls,kpis:kpis,note:note};
 }
-function _mvTeachingSet(id,key,val,input){var c=_mvReg[id];if(!c)return;c[key]=Number(val);_mnemoVizUpdateBody(document.getElementById(id));var b=input.closest('.mv-range').querySelector('b');if(b)b.textContent=val;}
+function _mvTeachingSet(id,key,val,input){var c=_mvReg[id];if(!c)return;if(/^g[0-3]$/.test(key)){c.counts=c.counts||[3,9,3,6];c.counts[+key.slice(1)]=Number(val);}else c[key]=Number(val);_mnemoVizUpdateBody(document.getElementById(id));var b=input.closest('.mv-range').querySelector('b');if(b)b.textContent=val;}
 window._mvTeachingSet=_mvTeachingSet;
 
 function _mnemoVizBuild(c, id) {
@@ -906,6 +928,10 @@ function _mnemoVizBuild(c, id) {
     case 'likelihood_curve':
     case 'normal_threshold':
     case 'chi_square_density':
+    case 'score_pearson':
+    case 'pearson_blocks':
+    case 'rn_mass':
+    case 'coin_mapping':
     case 'parallel_estimation':
     case 'gee_weight':
     case 'gradient_balance':

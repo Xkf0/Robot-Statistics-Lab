@@ -6,7 +6,7 @@
   "verification": "All original body display equations, fenced interactive blocks, and image markup retained verbatim; source record IDs unchanged. Text edited in two passes. Mathematical and browser review not yet complete.",
   "totals": {
     "before": 204014,
-    "after": 239315,
+    "after": 240552,
     "critical": 1492,
     "missingInline": 0,
     "remainingChat": 0
@@ -232,7 +232,7 @@
       "id": "1794989880979.6614",
       "title": "统计推断中的常用术语与符号",
       "before": 1777,
-      "after": 1922,
+      "after": 2058,
       "missingInline": 0,
       "originalCritical": 4,
       "remainingChat": 0
@@ -241,7 +241,7 @@
       "id": "1794990368568.7192",
       "title": "得分统计量与 Pearson 卡方统计量",
       "before": 1013,
-      "after": 1185,
+      "after": 1767,
       "missingInline": 0,
       "originalCritical": 6,
       "remainingChat": 0
@@ -250,7 +250,7 @@
       "id": "1794990427932.2131",
       "title": "Pearson 残差与卡方贡献项",
       "before": 1364,
-      "after": 1736,
+      "after": 2004,
       "missingInline": 0,
       "originalCritical": 6,
       "remainingChat": 0
@@ -259,7 +259,7 @@
       "id": "1795337774807.6003",
       "title": "随机变量：确定性映射与随机输入",
       "before": 2101,
-      "after": 2225,
+      "after": 1911,
       "missingInline": 0,
       "originalCritical": 18,
       "remainingChat": 0
@@ -277,7 +277,7 @@
       "id": "1795344040557.4678",
       "title": "Radon–Nikodym 定理：测度与密度",
       "before": 6169,
-      "after": 6485,
+      "after": 7128,
       "missingInline": 0,
       "originalCritical": 66,
       "remainingChat": 0
@@ -1016,19 +1016,19 @@
       },
       {
         "from": "1794990368568.7192",
-        "to": "1794674127835.7026"
-      },
-      {
-        "from": "1794990368568.7192",
         "to": "1794990427932.2131"
       },
       {
-        "from": "1794990427932.2131",
-        "to": "1794990368568.7192"
+        "from": "1794990368568.7192",
+        "to": "1794674127835.7026"
       },
       {
         "from": "1794990427932.2131",
         "to": "1794498039523.0544"
+      },
+      {
+        "from": "1794990427932.2131",
+        "to": "1794990368568.7192"
       },
       {
         "from": "1794990427932.2131",
@@ -1647,20 +1647,25 @@
       "1794931104515.9878",
       "1794931530735.7874",
       "1794978870661.5154",
-      "1794983086151.4368"
+      "1794983086151.4368",
+      "1794989880979.6614",
+      "1794990368568.7192",
+      "1794990427932.2131",
+      "1795337774807.6003",
+      "1795344040557.4678"
     ],
-    "count": 25,
+    "count": 30,
     "total": 74,
-    "remaining": 49,
-    "note": "25 articles edited; newest five and visual verification pending. Prior images preserved."
+    "remaining": 44,
+    "note": "30 articles edited; latest five pending visual review."
   },
   "visualEditorial": {
-    "records": 25,
-    "addedWidgets": 30,
+    "records": 30,
+    "addedWidgets": 36,
     "repairedExistingTypes": [
       "sample_se"
     ],
-    "verification": "Prior 20 automated checks succeeded; new five pending CI and screenshot review.",
+    "verification": "Previous 25 passed automated Chromium; latest five pending.",
     "initialRun": 48952126814
   }
 }
