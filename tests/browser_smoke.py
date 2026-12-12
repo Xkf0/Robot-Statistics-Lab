@@ -46,7 +46,9 @@ try:
         page.locator('nav button[data-view=work]').click();page.wait_for_selector('.metric');page.wait_for_selector('#methodFormula mjx-container');page.screenshot(path=str(OUT/'stats-lab-workbench.png'),full_page=True)
         for i in range(10):
             page.locator('.method').filter(has=page.locator('span',has_text=f'M{i+1:02}')).click();page.wait_for_selector('.metric',timeout=20000);assert page.locator('.chart svg').count()>=1;assert not page.locator('.error').count();print('browser M'+str(i+1),'OK');
-            if i+1 in (4,10):page.screenshot(path=str(OUT/f'stats-lab-M{i+1}.png'),full_page=True)
+            if i+1 in (4,10):
+                assert page.locator('.metric b').evaluate_all("els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)")
+                page.screenshot(path=str(OUT/f'stats-lab-M{i+1}.png'),full_page=True)
         page.locator('nav button[data-view=map]').click();page.wait_for_selector('#viewport .node');count=page.locator('#viewport .node').count();assert count>60;page.locator('#collapse').click();assert page.locator('#viewport .node').count()<count;page.locator('#expand').click();assert page.locator('#viewport .node').count()==count;page.locator('#zoomIn').click();assert 'scale(1.2)' in page.locator('#viewport').get_attribute('transform');page.locator('#graphSearch').fill('Fisher');page.locator('[data-id=fisherinfo]').focus();page.keyboard.press('Enter');page.wait_for_selector('dialog[open]');assert 'Fisher' in page.locator('#detailBody').inner_text();page.locator('dialog form button').click();page.locator('#graphSearch').fill('');page.locator('#fit').click();page.screenshot(path=str(OUT/'stats-lab-graph.png'),full_page=True);page.locator('nav button[data-view=guide]').click();assert page.locator('.guide-item').count()==10;page.get_by_role('button',name='比较两种模型或实验条件',exact=True).click();page.get_by_role('button',name='否，独立样本',exact=True).click();page.get_by_role('button',name='检验是否存在差异',exact=True).click();page.wait_for_selector('.metric');assert 'Fisher' in page.locator('#work h1').inner_text();
         # Tree-first library, exact ID navigation and preserved renderer.
         page.locator('nav button[data-view=library]').click()
@@ -62,6 +64,7 @@ try:
         page.screenshot(path=str(OUT/'atlas-expanded.png'),full_page=True)
         page.locator('#knowledgeItems .atlas-overview-link:visible').first.click()
         page.screenshot(path=str(OUT/'atlas-concept.png'),full_page=True)
+        page.locator('#atlasTheme').click();page.screenshot(path=str(OUT/'atlas-concept-dark.png'),full_page=True);page.locator('#atlasTheme').click()
         page.locator('#knowledgeItems .knowledge-item[data-id="1796795867703.702"]:visible').first.click()
         page.wait_for_selector('#knowledgeArticle .mnemo-record .mnemo-title')
         assert '机器人实验统计' in page.locator('#knowledgeArticle .mnemo-title').inner_text()
@@ -84,6 +87,8 @@ try:
         page.wait_for_selector('#knowledgeArticle .mnemo-record')
         assert page.locator('#knowledgeArticle .mnemo-title').count()==1
         assert page.locator('#knowledgeArticle .mnemo-index').count()==0
+        page.screenshot(path=str(OUT/'atlas-article.png'),full_page=True)
+        page.locator('#atlasTheme').click();page.screenshot(path=str(OUT/'atlas-article-dark.png'),full_page=True);page.locator('#atlasTheme').click()
         source_title=page.locator('#knowledgeArticle .mnemo-title').inner_text()
         page.locator('#knowledgeArticle a.knowledge-ref').first.click()
         assert page.locator('#knowledgeArticle .mnemo-title').inner_text()!=source_title
