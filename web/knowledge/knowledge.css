@@ -42,8 +42,8 @@
 .knowledge-article .mnemo-record .latex-doc h2{margin-top:1.4em;font-size:1.35em}
 .knowledge-article .mnemo-record .latex-doc h3{margin-top:1.2em;font-size:1.15em}
 .knowledge-article .latex-doc table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:16px 0;font-size:14px}
-.knowledge-article .latex-doc th,.knowledge-article .latex-doc td{padding:9px 12px;border:1px solid #d6e1e5;text-align:left;vertical-align:top}
-.knowledge-article .latex-doc th{background:#edf4f3;font-weight:700}
+.knowledge-article .latex-doc th,.knowledge-article .latex-doc td{padding:9px 12px;border:1px solid #8799a3;text-align:left;vertical-align:top}
+.knowledge-article .latex-doc th{background:#dce9e7;font-weight:700}
 .knowledge-article .latex-doc tr:nth-child(even) td{background:#f8fafb}
 .knowledge-article .mnemo-viz .mv-controls{display:flex;flex-wrap:wrap;gap:12px 20px}
 .knowledge-article .mnemo-viz .mv-range{flex:1 1 180px;min-width:0}
@@ -51,3 +51,7 @@
 .knowledge-article .mnemo-viz .mv-note{color:#475569;line-height:1.7}
 .knowledge-article .mnemo-viz .mv-svg{max-width:100%;height:auto}
 .knowledge-article .latex-own-summary .latex-content{color:#334155;font-size:15px}
+
+/* Keep table grids visible on white backgrounds and projected screens. */
+.knowledge-article .latex-doc table th,.knowledge-article .latex-doc table td{border:1px solid #8799a3;color:#1f2937;padding:10px 13px}
+.knowledge-article .latex-doc table thead th{background:#dce9e7;border-bottom:2px solid #647883}
