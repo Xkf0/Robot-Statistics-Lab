@@ -6,7 +6,7 @@
   "verification": "All original body display equations, fenced interactive blocks, and image markup retained verbatim; source record IDs unchanged. Text edited in two passes. Mathematical and browser review not yet complete.",
   "totals": {
     "before": 204014,
-    "after": 223832,
+    "after": 224767,
     "critical": 1492,
     "missingInline": 0,
     "remainingChat": 0
@@ -52,7 +52,7 @@
       "id": "1794495467230.2205",
       "title": "条件概率与超几何分布：与二项分布的联系",
       "before": 1827,
-      "after": 2304,
+      "after": 3386,
       "missingInline": 0,
       "originalCritical": 6,
       "remainingChat": 0
@@ -61,7 +61,7 @@
       "id": "1794498039523.0544",
       "title": "协方差、样本比例方差与标准误",
       "before": 5837,
-      "after": 6105,
+      "after": 5130,
       "missingInline": 0,
       "originalCritical": 49,
       "remainingChat": 0
@@ -70,7 +70,7 @@
       "id": "1794498702238.6084",
       "title": "二项分布的正态近似与正态密度",
       "before": 1445,
-      "after": 1774,
+      "after": 2417,
       "missingInline": 0,
       "originalCritical": 7,
       "remainingChat": 0
@@ -79,7 +79,7 @@
       "id": "1794499119106.6016",
       "title": "概率与似然：固定参数还是固定数据",
       "before": 2309,
-      "after": 2519,
+      "after": 2423,
       "missingInline": 0,
       "originalCritical": 13,
       "remainingChat": 0
@@ -88,7 +88,7 @@
       "id": "1794499750419.817",
       "title": "从假设检验反演 Wilson 置信区间",
       "before": 2881,
-      "after": 3322,
+      "after": 3603,
       "missingInline": 0,
       "originalCritical": 19,
       "remainingChat": 0
@@ -800,11 +800,11 @@
       },
       {
         "from": "1794499750419.817",
-        "to": "1794500769679.7131"
+        "to": "1794498702238.6084"
       },
       {
         "from": "1794499750419.817",
-        "to": "1794498702238.6084"
+        "to": "1794500769679.7131"
       },
       {
         "from": "1794499750419.817",
@@ -1619,7 +1619,7 @@
         "to": "1795861278012.0151"
       }
     ],
-    "note": "Recomputed after deep editorial edits; placement totals not classified."
+    "note": "Recomputed following deep editorial rewrites."
   },
   "deepEditorial": {
     "stage": "partial",
@@ -1628,11 +1628,16 @@
       "1794494517271.6572",
       "1794494827481.7415",
       "1794494945347.4487",
-      "1795341508450.3792"
+      "1795341508450.3792",
+      "1794495467230.2205",
+      "1794498039523.0544",
+      "1794498702238.6084",
+      "1794499119106.6016",
+      "1794499750419.817"
     ],
-    "count": 5,
+    "count": 10,
     "total": 74,
-    "remaining": 69,
-    "note": "Independent full-text rewrites; Borel endpoint error corrected. Image content and browser rendering not yet reviewed. All other entries remain preliminary."
+    "remaining": 64,
+    "note": "Independent full-text rewrites. Prior images and code fences preserved, reference targets checked. Image content and browser rendering remain pending. Other entries are preliminary."
   }
 }
