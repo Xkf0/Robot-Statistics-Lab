@@ -806,7 +806,7 @@ function _mvHypocycloid(c, id) {
 function _mnemoVizHtml(body) {
   var c;
   try { c = JSON.parse(body); } catch (e) { return ''; }
-  if (!c || ['wilson', 'mcnemar', 'logistic', 'gee', 'pearson', 'exact', 'likelihood', 'permute', 'rule', 'ellipse', 'hypocycloid', 'odds_delta', 'sample_se', 'score_curve', 'score_n', 'bernoulli_moments', 'binomial_normal', 'likelihood_curve', 'normal_threshold', 'chi_square_density', 'knowledge_chain', 'gee_weight', 'gradient_balance'].indexOf(String(c.type)) < 0) return '';
+  if (!c || ['wilson', 'mcnemar', 'logistic', 'gee', 'pearson', 'exact', 'likelihood', 'permute', 'rule', 'ellipse', 'hypocycloid', 'odds_delta', 'sample_se', 'score_curve', 'score_n', 'bernoulli_moments', 'binomial_normal', 'likelihood_curve', 'normal_threshold', 'chi_square_density', 'knowledge_chain', 'gee_weight', 'gradient_balance', 'parallel_estimation'].indexOf(String(c.type)) < 0) return '';
   var id = 'mnemo-viz-' + (++_mvSeq);
   _mvReg[id] = JSON.parse(JSON.stringify(c));
   setTimeout(function () { var el = document.getElementById(id); if (el) _mnemoVizDraw(el); }, 0);
@@ -871,6 +871,14 @@ function _mvTeaching(c,id) {
     curve(function(x){return 7*(1-x);},0,1,teal,'七次成功：正贡献');
     curve(function(x){return 3*x;},0,1,orange,'三次失败：负贡献绝对值');
     marks.push([q,7*(1-q)],[q,3*q]);kpi('成功梯度',(7*(1-q)).toFixed(2));kpi('失败梯度',(-3*q).toFixed(2));kpi('总梯度',(7-10*q).toFixed(2));note='正负梯度在 p = 0.7 时抵消；纵轴展示贡献绝对值。';
+  }else if(kind==='parallel_estimation'){
+    var ss='';function node(x,y,w,label){ss+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="48" rx="8" fill="#e6f5f2" stroke="#0d9488"/>'+_mvTxt(x+w/2,y+29,label,'middle',15,'#14534e','600');}
+    node(160,10,400,'共同的 Bernoulli 边际模型');
+    node(15,100,325,'MLE：对数似然求导');node(380,100,325,'GEE：均值导数 × 工作方差逆');
+    node(15,190,325,'链式法则抵消 p(1−p)');node(380,190,325,'均值导数与方差因子抵消');
+    node(160,280,400,'相同的估计方程');
+    [[360,58,177,100],[360,58,542,100],[177,148,177,190],[542,148,542,190],[177,238,360,280],[542,238,360,280]].forEach(function(t){ss+=_mvLine(t[0],t[1],t[2],t[3],'#64748b',1.8)+'<path d="M'+(t[2]-5)+' '+(t[3]-6)+'L'+t[2]+' '+t[3]+'L'+(t[2]+5)+' '+(t[3]-6)+'" fill="none" stroke="#64748b"/>';});
+    return {stage:_mvSvg(720,340,ss,'MLE 与 GEE 的并列推导'),controls:'',kpis:'',note:''};
   }else if(kind==='knowledge_chain'){
     var labels=c.labels||[];if(!Array.isArray(labels)||labels.length<2)return null;
     var height=labels.length*70+12,body='';labels.forEach(function(label,i){var y=8+i*70;body+='<rect x="85" y="'+y+'" width="550" height="48" rx="9" fill="#e6f5f2" stroke="#0d9488"/>'+_mvTxt(360,y+29,String(label),'middle',17,'#14534e','600');if(i<labels.length-1){body+=_mvLine(360,y+48,360,y+67,'#64748b',1.8)+'<path d="M355 '+(y+61)+'L360 '+(y+67)+'L365 '+(y+61)+'" fill="none" stroke="#64748b" stroke-width="1.8"/>';}});return {stage:_mvSvg(720,height,body,'知识推导路径'),controls:'',kpis:'',note:''};
@@ -898,6 +906,7 @@ function _mnemoVizBuild(c, id) {
     case 'likelihood_curve':
     case 'normal_threshold':
     case 'chi_square_density':
+    case 'parallel_estimation':
     case 'gee_weight':
     case 'gradient_balance':
     case 'knowledge_chain':

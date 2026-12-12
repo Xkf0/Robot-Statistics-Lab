@@ -33,9 +33,10 @@ try:
             assert page.locator('#knowledgeArticle .mnemo-viz').count()==expected,r['indexTitle']
             page.wait_for_function("Array.from(document.querySelectorAll('#knowledgeArticle .mnemo-viz')).every(e=>e.querySelector('svg'))")
             assert not page.locator('#knowledgeArticle').inner_text().count('\ufffd'),r['indexTitle']
+            page.locator('#knowledgeArticle img').evaluate_all("imgs=>imgs.forEach(e=>{e.loading='eager'})")
             page.wait_for_function("Array.from(document.querySelectorAll('#knowledgeArticle img')).every(e=>e.complete)")
             assert page.evaluate("Array.from(document.querySelectorAll('#knowledgeArticle img')).every(e=>e.naturalWidth>0)"),r['indexTitle']
-            page.evaluate("window.scrollTo(0,0)")
+            page.evaluate("document.querySelectorAll('header').forEach(e=>e.style.position='static'); window.scrollTo(0,0)")
             page.locator('#knowledgeArticle').screenshot(path=str(out/(str(r['id'])+'.png')))
             for widget in page.locator('#knowledgeArticle .mnemo-viz').all():
                 assert not widget.locator('svg').get_attribute('viewBox') is None
