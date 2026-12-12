@@ -6,7 +6,7 @@
   "verification": "All original body display equations, fenced interactive blocks, and image markup retained verbatim; source record IDs unchanged. Text edited in two passes. Mathematical and browser review not yet complete.",
   "totals": {
     "before": 204014,
-    "after": 231497,
+    "after": 235712,
     "critical": 1492,
     "missingInline": 0,
     "remainingChat": 0
@@ -142,7 +142,7 @@
       "id": "1794675314787.3726",
       "title": "卡方密度的推导：随机变量换元与推前测度",
       "before": 1707,
-      "after": 2229,
+      "after": 3397,
       "missingInline": 0,
       "originalCritical": 11,
       "remainingChat": 0
@@ -151,7 +151,7 @@
       "id": "1794823301162.762",
       "title": "Fisher 与 McNemar 精确检验",
       "before": 2767,
-      "after": 2934,
+      "after": 3149,
       "missingInline": 0,
       "originalCritical": 15,
       "remainingChat": 0
@@ -160,7 +160,7 @@
       "id": "1794824112658.6914",
       "title": "实验单位、匹配与一一配对",
       "before": 1075,
-      "after": 1368,
+      "after": 2423,
       "missingInline": 0,
       "originalCritical": 2,
       "remainingChat": 0
@@ -169,7 +169,7 @@
       "id": "1794824358796.8352",
       "title": "McNemar 的独立性要求",
       "before": 942,
-      "after": 1249,
+      "after": 2771,
       "missingInline": 0,
       "originalCritical": 5,
       "remainingChat": 0
@@ -178,7 +178,7 @@
       "id": "1794907010191.1228",
       "title": "Logistic 回归与每翻倍赔率比",
       "before": 5508,
-      "after": 5844,
+      "after": 6099,
       "missingInline": 0,
       "originalCritical": 56,
       "remainingChat": 0
@@ -884,11 +884,11 @@
       },
       {
         "from": "1794823301162.762",
-        "to": "1794824358796.8352"
+        "to": "1794824112658.6914"
       },
       {
         "from": "1794823301162.762",
-        "to": "1794824112658.6914"
+        "to": "1794495467230.2205"
       },
       {
         "from": "1794823301162.762",
@@ -896,7 +896,7 @@
       },
       {
         "from": "1794823301162.762",
-        "to": "1794495467230.2205"
+        "to": "1794824358796.8352"
       },
       {
         "from": "1794824112658.6914",
@@ -904,11 +904,11 @@
       },
       {
         "from": "1794824112658.6914",
-        "to": "1794823301162.762"
+        "to": "1795763154057.223"
       },
       {
         "from": "1794824112658.6914",
-        "to": "1795763154057.223"
+        "to": "1794823301162.762"
       },
       {
         "from": "1794824358796.8352",
@@ -1638,11 +1638,16 @@
       "1794501140014.1218",
       "1794501271442.8794",
       "1794673772443.7734",
-      "1794674127835.7026"
+      "1794674127835.7026",
+      "1794675314787.3726",
+      "1794823301162.762",
+      "1794824112658.6914",
+      "1794824358796.8352",
+      "1794907010191.1228"
     ],
-    "count": 15,
+    "count": 20,
     "total": 74,
-    "remaining": 59,
+    "remaining": 54,
     "note": "Independent full-text rewrites. Prior images and code fences preserved, reference targets checked. Image content and browser rendering remain pending. Other entries are preliminary."
   }
 }
