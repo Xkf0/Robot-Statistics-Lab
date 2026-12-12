@@ -1656,6 +1656,7 @@
     "repairedExistingTypes": [
       "sample_se"
     ],
-    "verification": "CI browser test added; not yet run."
+    "verification": "Initial Chromium test passed; 20 screenshot lower-page crops visually reviewed. Found cramped tables/controls, low contrast, post-interaction-only captures and isolated fixture. CSS and real-library capture revised; second-run screenshots pending visual review.",
+    "initialRun": 48952126814
   }
 }

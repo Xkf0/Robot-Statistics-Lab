@@ -839,7 +839,7 @@ function _mvTeaching(c,id) {
     ymax=15;xlabel='候选成功概率 p';ylabel='得分统计量';curve(function(x){return score(n,a,x);},.001,.999,teal,'得分曲线');
     curve(function(x){return n*(a-x)*(a-x)/(a*(1-a));},0,1,blue,'Wald 对照');
     curve(function(){return z*z;},0,1,orange,'临界线');
-    var bounds=wilson(n,a,z);marks.push([bounds[0],z*z],[bounds[1],z*z]);kpi('Wilson 下限',_mvPct(bounds[0],2));kpi('Wilson 上限',_mvPct(bounds[1],2));kpi('临界值',(z*z).toFixed(3));note='纵轴超过 15 的部分截去；两条得分曲线交点之间为未拒绝的候选值。比例固定的连续演示不要求 n×比例为整数。';
+    var bounds=wilson(n,a,z);marks.push([bounds[0],z*z],[bounds[1],z*z]);kpi('Wilson 下限',_mvPct(bounds[0],2));kpi('Wilson 上限',_mvPct(bounds[1],2));kpi('临界值',(z*z).toFixed(3));note='纵轴超过 15 的部分截去；得分曲线与水平临界线的两个交点之间为未拒绝的候选值。比例固定的连续演示不要求 n×比例为整数。';
   }else if(kind==='score_n'){
     slider('a','固定观测比例',a,.05,.95,.005);slider('n','基准样本量',n,10,200,10);ymax=15;xlabel='候选成功概率 p';ylabel='得分统计量';
     [1,2,4].forEach(function(m,i){curve(function(x){return score(n*m,a,x);},.001,.999,[teal,blue,orange][i],'n = '+n*m);});

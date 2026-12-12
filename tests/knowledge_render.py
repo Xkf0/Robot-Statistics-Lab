@@ -21,19 +21,23 @@ try:
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(f'http://127.0.0.1:{server.server_port}/')
         page.wait_for_function("typeof window.mnemoRenderRecord==='function'")
+        page.locator('nav button[data-view=library]').click()
+        page.wait_for_selector('#knowledgeItems .knowledge-item',state='attached')
         for r in selected:
-            page.evaluate("""r=>{document.body.innerHTML='<main id="qa" style="max-width:1000px;margin:auto"></main>';document.querySelector('#qa').innerHTML=window.mnemoRenderRecord(r)}""",r)
+            page.evaluate("id=>selectKnowledge(id)",str(r['id']))
             expected=r['latexSolutionText'].count('\x60\x60\x60mnemo-viz')
-            assert page.locator('#qa .mnemo-title').count()==1,r['indexTitle']
-            assert page.locator('#qa .mnemo-index').count()==0,r['indexTitle']
-            assert page.locator('#qa .katex').count()>0,r['indexTitle']
-            assert page.locator('#qa .katex-error').count()==0,r['indexTitle']
-            assert page.locator('#qa .mnemo-viz').count()==expected,r['indexTitle']
-            page.wait_for_function("Array.from(document.querySelectorAll('#qa .mnemo-viz')).every(e=>e.querySelector('svg'))")
-            assert not page.locator('#qa').inner_text().count('\ufffd'),r['indexTitle']
-            page.wait_for_function("Array.from(document.querySelectorAll('#qa img')).every(e=>e.complete)")
-            assert page.evaluate("Array.from(document.querySelectorAll('#qa img')).every(e=>e.naturalWidth>0)"),r['indexTitle']
-            for widget in page.locator('#qa .mnemo-viz').all():
+            assert page.locator('#knowledgeArticle .mnemo-title').count()==1,r['indexTitle']
+            assert page.locator('#knowledgeArticle .mnemo-index').count()==0,r['indexTitle']
+            assert page.locator('#knowledgeArticle .katex').count()>0,r['indexTitle']
+            assert page.locator('#knowledgeArticle .katex-error').count()==0,r['indexTitle']
+            assert page.locator('#knowledgeArticle .mnemo-viz').count()==expected,r['indexTitle']
+            page.wait_for_function("Array.from(document.querySelectorAll('#knowledgeArticle .mnemo-viz')).every(e=>e.querySelector('svg'))")
+            assert not page.locator('#knowledgeArticle').inner_text().count('\ufffd'),r['indexTitle']
+            page.wait_for_function("Array.from(document.querySelectorAll('#knowledgeArticle img')).every(e=>e.complete)")
+            assert page.evaluate("Array.from(document.querySelectorAll('#knowledgeArticle img')).every(e=>e.naturalWidth>0)"),r['indexTitle']
+            page.evaluate("window.scrollTo(0,0)")
+            page.locator('#knowledgeArticle').screenshot(path=str(out/(str(r['id'])+'.png')))
+            for widget in page.locator('#knowledgeArticle .mnemo-viz').all():
                 assert not widget.locator('svg').get_attribute('viewBox') is None
                 inputs=widget.locator('input[type=range]')
                 if inputs.count():
@@ -41,7 +45,7 @@ try:
                     inputs.first.evaluate("(e)=>{e.value=e.value===e.max?e.min:e.max;e.dispatchEvent(new Event('input',{bubbles:true}))}")
                     assert widget.locator('.mv-stage').inner_html()!=before,r['indexTitle']
                 assert not any(x in widget.locator('svg').inner_html() for x in ('NaN','Infinity')),r['indexTitle']
-            page.screenshot(path=str(out/(str(r['id'])+'.png')),full_page=True)
+            page.locator('#knowledgeArticle').screenshot(path=str(out/(str(r['id'])+'-interacted.png')))
             print('Knowledge rendering OK:',r['indexTitle'],expected)
         assert not errors,errors
         browser.close()

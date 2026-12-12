@@ -35,3 +35,19 @@
 .knowledge-layout{grid-template-columns:minmax(290px,360px) minmax(0,1fr)}.knowledge-list .actions{margin:5px 0;gap:5px;flex-wrap:wrap}.knowledge-list .actions button{font-size:12px;padding:7px 9px}.knowledge-items details{margin:5px 0;padding-left:10px;border-left:1px solid #d3e3dd}.knowledge-items summary{cursor:pointer;font-weight:650;padding:8px 4px;color:var(--ink);font-size:13px;line-height:1.5}.knowledge-items .knowledge-item{padding-left:13px;font-size:12px}.knowledge-items small{display:block;color:var(--muted);padding:5px}.knowledge-path{margin-bottom:12px;font-size:13px;line-height:1.7}.knowledge-path .chips{margin-top:6px}.knowledge-items h3{font-size:14px}@media(max-width:800px){.knowledge-layout{grid-template-columns:1fr}.knowledge-list{max-height:440px}}
 
 .mnemo-record a.knowledge-ref{color:#087c72;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;font-weight:600;cursor:pointer}.mnemo-record a.knowledge-ref:hover{background:#e0f2ed;text-decoration-style:solid}.knowledge-backlinks{margin-top:16px}.knowledge-backlinks h3{font-size:14px;margin-top:0}
+
+/* Editorial reader: readable contrast, table spacing and responsive controls. */
+.knowledge-article .mnemo-record .latex-content{color:#263442;line-height:1.85;font-size:16px}
+.knowledge-article .mnemo-title{font-size:24px;color:#172b39;line-height:1.45}
+.knowledge-article .mnemo-record .latex-doc h2{margin-top:1.4em;font-size:1.35em}
+.knowledge-article .mnemo-record .latex-doc h3{margin-top:1.2em;font-size:1.15em}
+.knowledge-article .latex-doc table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:16px 0;font-size:14px}
+.knowledge-article .latex-doc th,.knowledge-article .latex-doc td{padding:9px 12px;border:1px solid #d6e1e5;text-align:left;vertical-align:top}
+.knowledge-article .latex-doc th{background:#edf4f3;font-weight:700}
+.knowledge-article .latex-doc tr:nth-child(even) td{background:#f8fafb}
+.knowledge-article .mnemo-viz .mv-controls{display:flex;flex-wrap:wrap;gap:12px 20px}
+.knowledge-article .mnemo-viz .mv-range{flex:1 1 180px;min-width:0}
+.knowledge-article .mnemo-viz .mv-range>span{flex-wrap:wrap;gap:5px}
+.knowledge-article .mnemo-viz .mv-note{color:#475569;line-height:1.7}
+.knowledge-article .mnemo-viz .mv-svg{max-width:100%;height:auto}
+.knowledge-article .latex-own-summary .latex-content{color:#334155;font-size:15px}
