@@ -331,7 +331,7 @@
       "id": "1795663558497.4387",
       "title": "似然比统计量、极端性与 p 值",
       "before": 2357,
-      "after": 2646,
+      "after": 2769,
       "missingInline": 0,
       "originalCritical": 19,
       "remainingChat": 0
@@ -340,7 +340,7 @@
       "id": "1795663700431.038",
       "title": "从卡方右尾计算似然比检验 p 值",
       "before": 1201,
-      "after": 1357,
+      "after": 1832,
       "missingInline": 0,
       "originalCritical": 11,
       "remainingChat": 0
@@ -349,7 +349,7 @@
       "id": "1795673675739.9124",
       "title": "连续随机变量的期望与测度积分",
       "before": 1153,
-      "after": 1255,
+      "after": 1803,
       "missingInline": 0,
       "originalCritical": 8,
       "remainingChat": 0
@@ -358,7 +358,7 @@
       "id": "1795675681012.1858",
       "title": "Schur 补：消除干扰参数后的有效信息",
       "before": 2046,
-      "after": 2211,
+      "after": 2721,
       "missingInline": 0,
       "originalCritical": 17,
       "remainingChat": 0
@@ -367,7 +367,7 @@
       "id": "1795675804913.0925",
       "title": "Fisher 信息恒等式与 Bartlett 恒等式",
       "before": 5203,
-      "after": 5432,
+      "after": 6334,
       "missingInline": 0,
       "originalCritical": 43,
       "remainingChat": 0
@@ -1657,20 +1657,25 @@
       "1795344817521.1707",
       "1795416715458.2478",
       "1795417996943.8984",
-      "1795578430832.907"
+      "1795578430832.907",
+      "1795663558497.4387",
+      "1795663700431.038",
+      "1795673675739.9124",
+      "1795675681012.1858",
+      "1795675804913.0925"
     ],
-    "count": 35,
+    "count": 40,
     "total": 74,
-    "remaining": 39,
-    "note": "35 articles edited; newest five pending visual review."
+    "remaining": 34,
+    "note": "40 articles edited; newest five pending visual review."
   },
   "visualEditorial": {
-    "records": 35,
-    "addedWidgets": 43,
+    "records": 40,
+    "addedWidgets": 48,
     "repairedExistingTypes": [
       "sample_se"
     ],
-    "verification": "Previous 30 passed; latest five pending.",
+    "verification": "Previous 35 passed; latest five pending.",
     "initialRun": 48952126814
   }
 }
