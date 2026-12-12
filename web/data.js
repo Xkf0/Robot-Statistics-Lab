@@ -86,3 +86,525 @@ const relationTypes={
  'measure|rv':'推前测度','measure|rn':'绝对连续与密度','rv|rn':'诱导分布的密度表示','bernoulli|binomial':'独立求和','conditional|hypergeom':'固定边际的条件分布','binomial|hypergeom':'条件化消去共同参数','conditional|exchange':'零模型下的条件对称性','exchange|permutation':'有效性条件','clt|normal':'极限分布','normal|chisquare':'独立标准正态平方和','clt|variance':'标准化尺度','covariance|variance':'方差展开','expectation|l2':'正交投影','l2|variance':'中心化平方范数','hessian|fisherinfo':'正则条件下的信息恒等式','fisherinfo|score':'得分外积期望','likelihood|score':'一阶求导','hessian|score':'二阶求导','mle|score':'内点一阶最优条件','inversion|wilson':'检验反演','coverage|inversion':'覆盖率由检验水平控制','likelihood|lrt':'嵌套模型最大似然差','lrt|wilks':'渐近零分布','chisquare|wilks':'渐近参照','gee|sandwich':'估计量稳健协方差','covariance|sandwich':'块内残差交叉项','profile|schur':'消去干扰参数后的二阶曲率','envelope|profile':'优化值函数的一阶导','fisherinfo|schur':'有效信息消元','fisherinfo|kl':'局部二阶展开','fisherinfo|geometry':'诱导 Riemann 度量','geodesic|geometry':'统计流形最短路径','geometry|natural':'度量梯度','kl|trust':'局部 KL 约束','natural|trust':'局部约束最优方向','conditional|exact':'条件零分布','exact|pvalue':'尾概率求和','paired|covariance':'保留配对内协方差','design|exchange':'交换性由实验设计保证','permutation|montecarlo':'随机模拟零分布','denom|stage':'条件事件的分母','multiple|pvalue':'多重检验误差控制','paired|retest':'翻转与净成功差'
 };
 const methodLatex=[String.raw`\widehat p=\frac{k}{n},\qquad \frac{n(\widehat p-p)^2}{p(1-p)}\le z_{1-\alpha/2}^2`,String.raw`P(X=x\mid K)=\frac{\binom{n_1}{x}\binom{n_2}{K-x}}{\binom{n_1+n_2}{K}}`,String.raw`\delta=\widehat p_1-\widehat p_2,\quad L=\delta-\sqrt{(\widehat p_1-L_1)^2+(U_2-\widehat p_2)^2}`,String.raw`\operatorname{logit}(p)=\alpha+\beta\log_2N,\qquad OR_{2\times}=e^\beta`,String.raw`U_i=X_i(S_i-n_i p_i),\quad \widehat{\operatorname{Cov}}=A^{-1}BA^{-1}`,String.raw`X^2=\sum_i\frac{(k_i-n_i\widehat p)^2}{n_i\widehat p(1-\widehat p)},\qquad \phi=\frac{X^2}{B-1}`,String.raw`P(\mathbf{k}\mid K)=\frac{\prod_i\binom{n_i}{k_i}}{\binom{\sum_i n_i}{K}}`,String.raw`G^2=2(\ell_1-\ell_0),\qquad df=d_1-d_0`,String.raw`D=b+c,\quad B\mid D\sim\operatorname{Bin}(D,1/2),\quad \widehat\delta=\frac{b-c}{n}`,String.raw`T=\sum_j C_j^2,\qquad \widehat p=\frac{1+\sum_{r=1}^R\mathbf 1\{T_r\ge T_{obs}\}}{R+1}`];
+
+// Stable source IDs, editorial primary ownership and secondary conceptual references.
+nodes.push(...[["notation","统计术语与记号","infer","统一参数、估计量、统计量与检验记号。","概念与符号","score,pvalue"],["borel","Borel σ-代数","prob","可数集合运算生成可测事件；随机变量的可测性。","σ(开集)","measure,rv"],["density-transform","概率分布的推前与换元","prob","由可测映射诱导分布；可逆光滑情形用 Jacobian 变换密度。","μ_Y=g_*μ_X","rv,rn"],["fixed-point","Banach 不动点与优化","geo","压缩映射在完备度量空间上具有唯一不动点。","d(Tx,Ty)≤q d(x,y), q<1","envelope"],["experiment-overview","机器人实验统计总览","experiment","从实验问题反向选择 M1–M10，并沿数学路线深入。","M1–M10","design"]]);
+const knowledgeBindings={
+  "1794494229017.0454": {
+    "parent": "mle",
+    "related": [
+      "likelihood",
+      "variance"
+    ]
+  },
+  "1794494517271.6572": {
+    "parent": "bernoulli",
+    "related": []
+  },
+  "1794494827481.7415": {
+    "parent": "bernoulli",
+    "related": [
+      "variance",
+      "expectation"
+    ]
+  },
+  "1794494945347.4487": {
+    "parent": "binomial",
+    "related": []
+  },
+  "1794495467230.2205": {
+    "parent": "hypergeom",
+    "related": [
+      "conditional",
+      "binomial"
+    ]
+  },
+  "1794498039523.0544": {
+    "parent": "covariance",
+    "related": [
+      "variance",
+      "design"
+    ]
+  },
+  "1794498702238.6084": {
+    "parent": "clt",
+    "related": [
+      "normal",
+      "binomial"
+    ]
+  },
+  "1794499119106.6016": {
+    "parent": "likelihood",
+    "related": []
+  },
+  "1794499750419.817": {
+    "parent": "inversion",
+    "related": [
+      "coverage",
+      "wilson"
+    ]
+  },
+  "1794500769679.7131": {
+    "parent": "score",
+    "related": [
+      "fisherinfo"
+    ]
+  },
+  "1794501140014.1218": {
+    "parent": "wilson",
+    "related": [
+      "score",
+      "inversion"
+    ]
+  },
+  "1794501271442.8794": {
+    "parent": "normal",
+    "related": [
+      "coverage"
+    ]
+  },
+  "1794673772443.7734": {
+    "parent": "score",
+    "related": [
+      "fisherinfo"
+    ]
+  },
+  "1794674127835.7026": {
+    "parent": "chisquare",
+    "related": [
+      "normal"
+    ]
+  },
+  "1794675314787.3726": {
+    "parent": "chisquare",
+    "related": [
+      "normal"
+    ]
+  },
+  "1794823301162.762": {
+    "parent": "exact",
+    "related": [
+      "paired",
+      "hypergeom",
+      "conditional"
+    ]
+  },
+  "1794824112658.6914": {
+    "parent": "paired",
+    "related": [
+      "design",
+      "independent"
+    ]
+  },
+  "1794824358796.8352": {
+    "parent": "independent",
+    "related": [
+      "paired",
+      "covariance"
+    ]
+  },
+  "1794907010191.1228": {
+    "parent": "logit",
+    "related": [
+      "odds",
+      "mle"
+    ]
+  },
+  "1794929026773.9167": {
+    "parent": "gee",
+    "related": []
+  },
+  "1794931104515.9878": {
+    "parent": "gee",
+    "related": [
+      "mle",
+      "score"
+    ]
+  },
+  "1794931530735.7874": {
+    "parent": "sandwich",
+    "related": [
+      "gee",
+      "covariance"
+    ]
+  },
+  "1794978870661.5154": {
+    "parent": "score",
+    "related": [
+      "logit",
+      "likelihood"
+    ]
+  },
+  "1794983086151.4368": {
+    "parent": "score",
+    "related": [
+      "clt",
+      "fisherinfo",
+      "wilson"
+    ]
+  },
+  "1794989880979.6614": {
+    "parent": "notation",
+    "related": [
+      "score",
+      "pvalue"
+    ]
+  },
+  "1794990368568.7192": {
+    "parent": "pearson",
+    "related": [
+      "score",
+      "chisquare"
+    ]
+  },
+  "1794990427932.2131": {
+    "parent": "pearson",
+    "related": [
+      "chisquare",
+      "df"
+    ]
+  },
+  "1795337774807.6003": {
+    "parent": "rv",
+    "related": [
+      "measure"
+    ]
+  },
+  "1795341508450.3792": {
+    "parent": "borel",
+    "related": [
+      "rv",
+      "measure"
+    ]
+  },
+  "1795344040557.4678": {
+    "parent": "rn",
+    "related": [
+      "measure",
+      "density-transform"
+    ]
+  },
+  "1795344253949.3503": {
+    "parent": "rn",
+    "related": [
+      "measure"
+    ]
+  },
+  "1795344817521.1707": {
+    "parent": "measure",
+    "related": [
+      "rv",
+      "borel",
+      "rn"
+    ]
+  },
+  "1795416715458.2478": {
+    "parent": "rn",
+    "related": [
+      "measure"
+    ]
+  },
+  "1795417996943.8984": {
+    "parent": "rv",
+    "related": [
+      "clt",
+      "density-transform"
+    ]
+  },
+  "1795578430832.907": {
+    "parent": "exact",
+    "related": [
+      "hypergeom",
+      "conditional",
+      "pvalue"
+    ]
+  },
+  "1795663558497.4387": {
+    "parent": "pvalue",
+    "related": [
+      "pearson",
+      "chisquare"
+    ]
+  },
+  "1795663700431.038": {
+    "parent": "lrt",
+    "related": [
+      "chisquare",
+      "pvalue",
+      "df"
+    ]
+  },
+  "1795673675739.9124": {
+    "parent": "expectation",
+    "related": [
+      "measure",
+      "rv",
+      "l2"
+    ]
+  },
+  "1795675681012.1858": {
+    "parent": "schur",
+    "related": [
+      "profile",
+      "fisherinfo"
+    ]
+  },
+  "1795675804913.0925": {
+    "parent": "fisherinfo",
+    "related": [
+      "score",
+      "hessian",
+      "schur"
+    ]
+  },
+  "1795676501315.6624": {
+    "parent": "profile",
+    "related": [
+      "schur",
+      "fisherinfo",
+      "wilks",
+      "df"
+    ]
+  },
+  "1795679718844.3374": {
+    "parent": "lrt",
+    "related": [
+      "logit",
+      "design",
+      "wilks",
+      "profile",
+      "schur"
+    ]
+  },
+  "1795690205480.955": {
+    "parent": "profile",
+    "related": [
+      "odds",
+      "mle"
+    ]
+  },
+  "1795746106831.3538": {
+    "parent": "design",
+    "related": [
+      "logit",
+      "lrt",
+      "exact"
+    ]
+  },
+  "1795746712920.6416": {
+    "parent": "lrt",
+    "related": [
+      "wilks",
+      "df"
+    ]
+  },
+  "1795747141337.336": {
+    "parent": "lrt",
+    "related": [
+      "pvalue",
+      "multiple"
+    ]
+  },
+  "1795747273275.2656": {
+    "parent": "multiple",
+    "related": [
+      "pvalue",
+      "lrt"
+    ]
+  },
+  "1795749536696.4812": {
+    "parent": "likelihood",
+    "related": [
+      "profile",
+      "lrt"
+    ]
+  },
+  "1795751010647.9514": {
+    "parent": "envelope",
+    "related": [
+      "profile",
+      "schur"
+    ]
+  },
+  "1795751205210.8455": {
+    "parent": "profile",
+    "related": [
+      "schur",
+      "mle"
+    ]
+  },
+  "1795763154057.223": {
+    "parent": "coverage",
+    "related": [
+      "effect",
+      "paired",
+      "wilson"
+    ]
+  },
+  "1795763607249.943": {
+    "parent": "paired",
+    "related": [
+      "exact",
+      "binomial"
+    ]
+  },
+  "1795798905733.5125": {
+    "parent": "measure",
+    "related": [
+      "rn",
+      "rv"
+    ]
+  },
+  "1795799098894.0864": {
+    "parent": "density-transform",
+    "related": [
+      "rn",
+      "rv"
+    ]
+  },
+  "1795854732816.6567": {
+    "parent": "envelope",
+    "related": [
+      "fixed-point",
+      "profile",
+      "schur",
+      "fisherinfo"
+    ]
+  },
+  "1795860773881.476": {
+    "parent": "montecarlo",
+    "related": [
+      "pvalue",
+      "permutation"
+    ]
+  },
+  "1795860999691.4443": {
+    "parent": "permutation",
+    "related": [
+      "pearson",
+      "exchange",
+      "pvalue"
+    ]
+  },
+  "1795861278012.0151": {
+    "parent": "permutation",
+    "related": [
+      "exchange",
+      "conditional",
+      "montecarlo"
+    ]
+  },
+  "1795881182648.8792": {
+    "parent": "geometry",
+    "related": [
+      "geodesic"
+    ]
+  },
+  "1795883425490.24": {
+    "parent": "kl",
+    "related": [
+      "geometry"
+    ]
+  },
+  "1795885372114.4114": {
+    "parent": "geodesic",
+    "related": [
+      "geometry"
+    ]
+  },
+  "1795885443097.7476": {
+    "parent": "geodesic",
+    "related": [
+      "geometry",
+      "fisherinfo"
+    ]
+  },
+  "1795885861385.6025": {
+    "parent": "geometry",
+    "related": [
+      "fisherinfo",
+      "kl",
+      "natural",
+      "trust",
+      "geodesic"
+    ]
+  },
+  "1795885952395.388": {
+    "parent": "geometry",
+    "related": [
+      "geodesic",
+      "fisherinfo"
+    ]
+  },
+  "1795934683500.0596": {
+    "parent": "exchange",
+    "related": [
+      "exact",
+      "permutation",
+      "conditional"
+    ]
+  },
+  "1796036611102.7751": {
+    "parent": "l2",
+    "related": [
+      "variance",
+      "expectation"
+    ]
+  },
+  "1796037029451.5283": {
+    "parent": "kl",
+    "related": [
+      "geometry",
+      "fisherinfo"
+    ]
+  },
+  "1796037479959.78": {
+    "parent": "l2",
+    "related": [
+      "variance",
+      "effect",
+      "pearson",
+      "wilson"
+    ]
+  },
+  "1796052911523.2827": {
+    "parent": "geometry",
+    "related": [
+      "kl",
+      "geodesic"
+    ]
+  },
+  "1796053424858.5996": {
+    "parent": "pearson",
+    "related": [
+      "chisquare"
+    ]
+  },
+  "1796054398792.1897": {
+    "parent": "pearson",
+    "related": [
+      "pvalue",
+      "chisquare"
+    ]
+  },
+  "1796443612563.3567": {
+    "parent": "fixed-point",
+    "related": [
+      "envelope"
+    ]
+  },
+  "1796660086094.825": {
+    "parent": "permutation",
+    "related": [
+      "pearson",
+      "exchange"
+    ]
+  },
+  "1796795867703.702": {
+    "parent": "experiment-overview",
+    "related": [
+      "design"
+    ]
+  }
+};
+const methodDocuments=[["1796795867703.702","1794499750419.817","1794500769679.7131","1794501140014.1218","1794501271442.8794","1794983086151.4368"],["1796795867703.702","1794495467230.2205","1794823301162.762","1795578430832.907"],["1796795867703.702","1795763154057.223","1796037479959.78","1794499750419.817"],["1796795867703.702","1794907010191.1228","1794978870661.5154"],["1796795867703.702","1794929026773.9167","1794931104515.9878","1794931530735.7874","1794498039523.0544"],["1796795867703.702","1794990427932.2131","1796053424858.5996","1796054398792.1897","1796660086094.825"],["1796795867703.702","1795578430832.907","1795934683500.0596","1795746106831.3538"],["1796795867703.702","1795676501315.6624","1795679718844.3374","1795690205480.955","1795746712920.6416","1795747141337.336","1795747273275.2656","1795749536696.4812","1795751010647.9514","1795751205210.8455"],["1796795867703.702","1794823301162.762","1794824112658.6914","1794824358796.8352","1795763154057.223","1795763607249.943"],["1796795867703.702","1795860773881.476","1795860999691.4443","1795861278012.0151","1795934683500.0596","1796660086094.825"]];

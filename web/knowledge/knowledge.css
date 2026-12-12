@@ -31,3 +31,5 @@
 .knowledge-article .mnemo-record .latex-doc h4{color:#1f2937}
 @media(max-width:1000px){.knowledge-layout{grid-template-columns:250px minmax(0,1fr)}}
 @media(max-width:800px){.knowledge-layout{grid-template-columns:1fr}.knowledge-list{position:static;max-height:320px}}
+
+.knowledge-layout{grid-template-columns:minmax(290px,360px) minmax(0,1fr)}.knowledge-list .actions{margin:5px 0;gap:5px;flex-wrap:wrap}.knowledge-list .actions button{font-size:12px;padding:7px 9px}.knowledge-items details{margin:5px 0;padding-left:10px;border-left:1px solid #d3e3dd}.knowledge-items summary{cursor:pointer;font-weight:650;padding:8px 4px;color:var(--ink);font-size:13px;line-height:1.5}.knowledge-items .knowledge-item{padding-left:13px;font-size:12px}.knowledge-items small{display:block;color:var(--muted);padding:5px}.knowledge-path{margin-bottom:12px;font-size:13px;line-height:1.7}.knowledge-path .chips{margin-top:6px}.knowledge-items h3{font-size:14px}@media(max-width:800px){.knowledge-layout{grid-template-columns:1fr}.knowledge-list{max-height:440px}}

@@ -37,3 +37,19 @@ class Knowledge(unittest.TestCase):
         app=(ROOT/'web'/'app.js').read_text(encoding='utf-8')
         data=(ROOT/'web'/'data.js').read_text(encoding='utf-8')
         self.assertNotIn('github.com', (app+data).lower())
+
+    def test_explicit_knowledge_bindings(self):
+        import re
+        data=(ROOT/'web'/'data.js').read_text(encoding='utf-8')
+        records=json.loads((KNOWLEDGE/'data'/'mathProblems.json').read_text(encoding='utf-8'))['records']
+        bindings=json.loads(data.split('const knowledgeBindings=',1)[1].split(';\n',1)[0])
+        methods=json.loads(data.split('const methodDocuments=',1)[1].split(';\n',1)[0])
+        self.assertEqual(set(bindings),{str(r['id']) for r in records})
+        self.assertEqual(len(methods),10)
+        self.assertTrue(all(m and set(m)<=set(bindings) for m in methods))
+        extra=json.loads(data.split('nodes.push(...',1)[1].split(');\n',1)[0])
+        nodes=set(re.findall(r"^\['([^']+)'",data,re.M))|{n[0] for n in extra}
+        for b in bindings.values():
+            self.assertIn(b['parent'],nodes)
+            self.assertTrue(set(b['related'])<=nodes)
+            self.assertNotIn(b['parent'],b['related'])
