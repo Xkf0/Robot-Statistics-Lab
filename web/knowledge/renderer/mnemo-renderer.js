@@ -173,6 +173,7 @@ function _mdInlineHtml(s, ctx) {
   s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
   s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function(_, txt, url) {
+    if (/^knowledge:[0-9]+(?:\.[0-9]+)?$/.test(url)) { var rid=url.slice(10); return '<a class="knowledge-ref" href="#knowledge-'+rid+'" data-knowledge-record="'+rid+'">'+txt+'</a>'; }
     if (!/^https?:\/\//i.test(url)) return '[' + txt + '](' + url + ')';
     return '<a href="' + url + '" target="_blank" rel="noopener">' + txt + '</a>';
   });

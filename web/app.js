@@ -92,21 +92,35 @@ function showLibraryIntro(title='从实验问题走向数学原理',desc='选择
  $('knowledgeArticle').innerHTML='<div class="panel"><h2>'+esc(title)+'</h2><p>'+esc(desc)+'</p><div class="chips" id="libraryMethods"></div></div>';
  methods.forEach((m,i)=>$('libraryMethods').append(makeButton('M'+(i+1)+' '+m[0],()=>openKnowledge({method:i+1}))));
 }
+let knowledgeReadingStack=[];
+function followKnowledgeReference(id){
+ const target=(knowledgeState.records||[]).find(r=>String(r.id)===String(id));if(!target)return;
+ if(String(knowledgeState.selected)===String(id))return;
+ if(knowledgeState.selected!=null)knowledgeReadingStack.push({id:String(knowledgeState.selected),scope:knowledgeState.scope,scroll:window.scrollY});
+ const binding=knowledgeBindings[String(id)];knowledgeState.scope=binding?{node:binding.parent}:null;knowledgeState.selected=String(id);renderKnowledgeTree();selectKnowledge(id);$('knowledgeArticle').scrollIntoView({block:'start'});
+}
+function backKnowledgeReference(){const prev=knowledgeReadingStack.pop();if(!prev)return;knowledgeState.scope=prev.scope;knowledgeState.selected=prev.id;renderKnowledgeTree();selectKnowledge(prev.id);window.scrollTo(0,prev.scroll)}
 function selectKnowledge(id){
  const r=(knowledgeState.records||[]).find(x=>String(x.id)===String(id));if(!r||!$('knowledgeArticle'))return;
  knowledgeState.selected=String(id);
  document.querySelectorAll('#knowledgeItems .knowledge-item').forEach(b=>{const active=b.dataset.id===String(id);b.classList.toggle('active',active);if(active)for(let p=b.parentElement;p&&p.id!=='knowledgeItems';p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});
- const path=$('knowledgePath');path.replaceChildren();const binding=knowledgeBindings[String(id)];
+ const path=$('knowledgePath');path.replaceChildren();if(knowledgeReadingStack.length){const back=makeButton('← 返回上一篇',backKnowledgeReference,'secondary');back.id='knowledgeBack';path.append(back,document.createTextNode('  '))}const binding=knowledgeBindings[String(id)];
  if(binding){const n=nodeMap[binding.parent];path.append(document.createTextNode(groupMap[n[2]]+' / '));path.append(makeButton(n[1],()=>openKnowledge({node:n[0]})));const rel=document.createElement('div');rel.className='chips';for(const x of binding.related)rel.append(makeButton(nodeMap[x][1],()=>openKnowledge({node:x})));path.append(rel)}
  if(!window.mnemoRenderRecord){$('knowledgeArticle').textContent='知识库渲染器未加载。';return}
  $('knowledgeArticle').innerHTML=window.mnemoRenderRecord(r);
+ const refs=new Set();for(const link of $('knowledgeArticle').querySelectorAll('[data-knowledge-record]')){const target=(knowledgeState.records||[]).find(x=>String(x.id)===link.dataset.knowledgeRecord);if(target){link.title=knowledgeLabel(target);refs.add(String(target.id))}}
+ const backlinks=(knowledgeState.records||[]).filter(x=>String(x.id)!==String(id)&&(x.latexSolutionText||'').includes('(knowledge:'+String(id)+')'));
+ if(backlinks.length){const box=document.createElement('section');box.className='panel knowledge-backlinks';const h=document.createElement('h3');h.textContent='引用本知识点的文章';box.append(h);const chips=document.createElement('div');chips.className='chips';for(const x of backlinks)chips.append(makeButton(knowledgeLabel(x),()=>followKnowledgeReference(String(x.id)),'secondary'));box.append(chips);$('knowledgeArticle').append(box)}
+
 }
 function openKnowledge(scope){
+ knowledgeReadingStack=[];
  knowledgeState.scope=scope;knowledgeState.selected=scope.record??null;
  if(scope.record){const b=knowledgeBindings[scope.record];knowledgeState.scope=b?{node:b.parent}:null}
  view('library');window.scrollTo(0,0);
 }
 document.addEventListener('click',e=>{
+ const ref=e.target.closest('[data-knowledge-record]');if(ref){e.preventDefault();followKnowledgeReference(ref.dataset.knowledgeRecord);return}
  const b=e.target.closest('[data-knowledge-method],[data-knowledge-node]');if(!b)return;
  if(b.closest('dialog')&&$('detail').open)$('detail').close();
  openKnowledge(b.dataset.knowledgeMethod?{method:Number(b.dataset.knowledgeMethod)}:{node:b.dataset.knowledgeNode});

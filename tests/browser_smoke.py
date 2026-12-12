@@ -72,7 +72,13 @@ try:
         page.wait_for_selector('[data-id="doc:1794501140014.1218"]',state='attached')
         page.locator('[data-id="doc:1794501140014.1218"]').focus();page.keyboard.press('Enter')
         page.wait_for_selector('#knowledgeArticle .mnemo-record')
-        print('browser tree and graph ID navigation OK')
+        source_title=page.locator('#knowledgeArticle .mnemo-title').inner_text()
+        page.locator('#knowledgeArticle a.knowledge-ref').first.click()
+        assert page.locator('#knowledgeArticle .mnemo-title').inner_text()!=source_title
+        assert page.locator('#knowledgeBack').is_visible()
+        page.locator('#knowledgeBack').click()
+        assert page.locator('#knowledgeArticle .mnemo-title').inner_text()==source_title
+        print('browser tree, graph and inline cross-reference navigation OK')
         page.locator('nav button[data-view=work]').click();page.wait_for_selector('.metric');page.locator('input[name=a]').fill('30');page.wait_for_function("document.querySelector('#result')?.innerText.includes('75.00%')");assert not errors,errors;browser.close();print('browser graph, guide, library, live update OK')
 finally:
     if p: p.terminate();p.wait(timeout=10)

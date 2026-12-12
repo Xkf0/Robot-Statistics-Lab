@@ -81,3 +81,14 @@ class Knowledge(unittest.TestCase):
             self.assertNotIn('$', title)
             self.assertNotIn(chr(92), title)
             self.assertNotIn(chr(10), title)
+
+    def test_internal_knowledge_references(self):
+        import re
+        records=json.loads((KNOWLEDGE/'data'/'mathProblems.json').read_text(encoding='utf-8'))['records']
+        ids={str(r['id']) for r in records}
+        for r in records:
+            links=re.findall(r'\]\(knowledge:([0-9.]+)\)',r['latexSolutionText'])
+            self.assertTrue(links,r['id'])
+            self.assertEqual(len(links),len(set(links)),r['id'])
+            self.assertTrue(set(links)<=ids,r['id'])
+            self.assertNotIn(str(r['id']),links)
