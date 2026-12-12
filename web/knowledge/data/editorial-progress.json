@@ -6,7 +6,7 @@
   "verification": "All original body display equations, fenced interactive blocks, and image markup retained verbatim; source record IDs unchanged. Text edited in two passes. Mathematical and browser review not yet complete.",
   "totals": {
     "before": 204014,
-    "after": 240552,
+    "after": 243344,
     "critical": 1492,
     "missingInline": 0,
     "remainingChat": 0
@@ -286,7 +286,7 @@
       "id": "1795344253949.3503",
       "title": "离散概率分布与计数测度",
       "before": 553,
-      "after": 704,
+      "after": 1607,
       "missingInline": 0,
       "originalCritical": 6,
       "remainingChat": 0
@@ -295,7 +295,7 @@
       "id": "1795344817521.1707",
       "title": "概率空间、可测性与诱导分布",
       "before": 6981,
-      "after": 7102,
+      "after": 7110,
       "missingInline": 0,
       "originalCritical": 60,
       "remainingChat": 0
@@ -304,7 +304,7 @@
       "id": "1795416715458.2478",
       "title": "σ-有限性与密度的几乎处处唯一性",
       "before": 1272,
-      "after": 1398,
+      "after": 2431,
       "missingInline": 0,
       "originalCritical": 9,
       "remainingChat": 0
@@ -313,7 +313,7 @@
       "id": "1795417996943.8984",
       "title": "确定性映射与分布收敛",
       "before": 2255,
-      "after": 2379,
+      "after": 2326,
       "missingInline": 0,
       "originalCritical": 19,
       "remainingChat": 0
@@ -322,7 +322,7 @@
       "id": "1795578430832.907",
       "title": "多种子精确同质性检验",
       "before": 4438,
-      "after": 4594,
+      "after": 5494,
       "missingInline": 0,
       "originalCritical": 38,
       "remainingChat": 0
@@ -1068,11 +1068,11 @@
       },
       {
         "from": "1795344253949.3503",
-        "to": "1795798905733.5125"
+        "to": "1795344040557.4678"
       },
       {
         "from": "1795344253949.3503",
-        "to": "1795344040557.4678"
+        "to": "1795798905733.5125"
       },
       {
         "from": "1795344817521.1707",
@@ -1088,15 +1088,11 @@
       },
       {
         "from": "1795416715458.2478",
-        "to": "1795344040557.4678"
-      },
-      {
-        "from": "1795416715458.2478",
         "to": "1795344253949.3503"
       },
       {
-        "from": "1795417996943.8984",
-        "to": "1795799098894.0864"
+        "from": "1795416715458.2478",
+        "to": "1795344040557.4678"
       },
       {
         "from": "1795417996943.8984",
@@ -1105,6 +1101,10 @@
       {
         "from": "1795417996943.8984",
         "to": "1794498702238.6084"
+      },
+      {
+        "from": "1795417996943.8984",
+        "to": "1795799098894.0864"
       },
       {
         "from": "1795578430832.907",
@@ -1652,20 +1652,25 @@
       "1794990368568.7192",
       "1794990427932.2131",
       "1795337774807.6003",
-      "1795344040557.4678"
+      "1795344040557.4678",
+      "1795344253949.3503",
+      "1795344817521.1707",
+      "1795416715458.2478",
+      "1795417996943.8984",
+      "1795578430832.907"
     ],
-    "count": 30,
+    "count": 35,
     "total": 74,
-    "remaining": 44,
-    "note": "30 articles edited; latest five pending visual review."
+    "remaining": 39,
+    "note": "35 articles edited; newest five pending visual review."
   },
   "visualEditorial": {
-    "records": 30,
-    "addedWidgets": 36,
+    "records": 35,
+    "addedWidgets": 43,
     "repairedExistingTypes": [
       "sample_se"
     ],
-    "verification": "Read default screenshots of latest five, including nine RN segments; found fractional categorical ticks and missing integral fill, fixed both; new CI and screenshot review pending.",
+    "verification": "Previous 30 passed; latest five pending.",
     "initialRun": 48952126814
   }
 }
