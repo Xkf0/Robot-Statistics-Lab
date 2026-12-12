@@ -1309,7 +1309,7 @@ function _latexOutlineHtml(rec, compact) {
   '</div>';
 }
 
-// 「我的文字总结」：用户在 LaTeX 模式下手写的总结（latexSummary），原样渲染在正文/答案「前面」。
+// 「要点总结」：用户在 LaTeX 模式下手写的总结（latexSummary），原样渲染在正文/答案「前面」。
 // 只在「答案部分当前视图=LaTeX」且有内容时显示；纯展示，不改任何数据。
 function _latexSummaryHtml(rec) {
   if (!rec || _partViewMode(rec, 'answer') !== 'latex') return '';

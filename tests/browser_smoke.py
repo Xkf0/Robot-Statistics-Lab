@@ -55,7 +55,7 @@ try:
         assert page.locator('#knowledgeItems .knowledge-item').count()>=74
         page.locator('#knowledgeItems .knowledge-item[data-id="1796795867703.702"]').first.click()
         page.wait_for_selector('#knowledgeArticle .mnemo-record .mnemo-title')
-        assert '站在机器人' in page.locator('#knowledgeArticle .mnemo-title').inner_text()
+        assert '机器人实验统计' in page.locator('#knowledgeArticle .mnemo-title').inner_text()
         assert page.locator('#knowledgeArticle .katex').count()>0
         page.locator('nav button[data-view=work]').click()
         page.locator('.method').filter(has=page.locator('span',has_text='M01')).click()
