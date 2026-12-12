@@ -3,7 +3,7 @@ window.MNEMO_IMG_BASE='knowledge/images/';
 let knowledgeState={records:null,selected:null,scope:null},knowledgePromise=null;
 let current=1,activeView='work',revision=0,last=null,saved={},graphState={scale:1,x:0,y:0,collapsed:new Set(),cross:true,query:''};
 const nodeMap=Object.fromEntries(nodes.map(n=>[n[0],n]));const groupMap=Object.fromEntries(groups);const labelMap={a:'A 成功次数',n:'A 总回合数',b:'B 成功次数',t:'B 总回合数',both:'共同成功',aonly:'仅 A 成功',bonly:'仅 B 成功',neither:'共同失败',blocks:'各块成功总数（逗号分隔）',columns:'各位置成功总数（逗号分隔）',reps:'模拟次数',seed:'随机数种子',target:'预先指定的种子 ID（可留空）'};
-function view(v){activeView=v;for(const id of ['work','guide','map','library'])$(id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='map'){drawGraph();loadKnowledgeData().then(()=>{if(activeView==='map')drawGraph()}).catch(()=>{})}if(v==='library')renderLibrary()}
+function view(v){activeView=v;document.body.dataset.view=v;for(const id of ['work','guide','map','library'])$(id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='map'){drawGraph();loadKnowledgeData().then(()=>{if(activeView==='map')drawGraph()}).catch(()=>{})}if(v==='library')renderLibrary()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.view==='library'){knowledgeState.scope=null;knowledgeState.selected=null}view(b.dataset.view)});
 function selectMethod(id){current=id;view('work');render();window.scrollTo(0,0)}
 function makeButton(text,handler,cls='chip'){let b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=handler;return b}
@@ -38,7 +38,7 @@ function loadKnowledgeData(){
  if(knowledgeState.records)return Promise.resolve(knowledgeState.records);
  if(!knowledgePromise)knowledgePromise=fetch('knowledge/data/mathProblems.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{
   if(!Array.isArray(d.records)||!d.records.length)throw Error('知识库为空');
-  knowledgeState.records=d.records;return d.records;
+  knowledgeState.records=d.records;buildReferenceIndex(d.records);return d.records;
  }).catch(e=>{knowledgePromise=null;throw e});
  return knowledgePromise;
 }
@@ -48,35 +48,52 @@ function recordsForNode(id,secondary=true){
 function knowledgeLabel(r){return String(r.indexTitle||r.title||'（无标题）')}
 function shortLabel(r,n=32){const a=Array.from(knowledgeLabel(r));return a.length>n?a.slice(0,n).join('')+'…':a.join('')}
 function docButton(r){const label=knowledgeLabel(r);const b=makeButton(label,()=>selectKnowledge(r.id),'knowledge-item');if(window.mnemoRenderInlineTitle)b.innerHTML=window.mnemoRenderInlineTitle(label);b.dataset.id=String(r.id);b.title=label;b.classList.toggle('active',String(r.id)===String(knowledgeState.selected));return b}
+const referenceIndex=new Map();
+function buildReferenceIndex(records){
+ referenceIndex.clear();for(const r of records)referenceIndex.set(String(r.id),{record:r,out:new Set(),inc:new Set()});
+ for(const [id,v] of referenceIndex){for(const m of (v.record.latexSolutionText||'').matchAll(/\(knowledge:([^\s)]+)\)/g)){const target=referenceIndex.get(m[1]);if(target&&m[1]!==id){v.out.add(m[1]);target.inc.add(id)}}}
+}
+function articleBranch(r,history=[]){
+ const id=String(r.id),v=referenceIndex.get(id),d=document.createElement('details');d.className='atlas-article';
+ const sum=document.createElement('summary'),b=docButton(r);b.onclick=e=>{e.preventDefault();e.stopPropagation();selectKnowledge(id)};sum.append(b);
+ const count=document.createElement('span');count.className='atlas-count';count.innerHTML='<span class="ref-out">引用 '+v.out.size+'</span> · <span class="ref-in">被引用 '+v.inc.size+'</span>';sum.append(count);d.append(sum);
+ if(history.includes(id)){d.classList.add('atlas-cycle');sum.append(document.createTextNode(' · 路径中已出现'));sum.onclick=e=>e.preventDefault();return d}
+ d.addEventListener('toggle',()=>{if(!d.open||d.dataset.loaded)return;d.dataset.loaded='1';for(const [key,title] of [['out','本文引用'],['inc','引用本文']]){const rel=document.createElement('details');rel.className='atlas-rel ref-'+key;const h=document.createElement('summary');h.textContent=title+'（'+v[key].size+'）';rel.append(h);rel.addEventListener('toggle',()=>{if(!rel.open||rel.dataset.loaded)return;rel.dataset.loaded='1';for(const j of v[key])rel.append(articleBranch(referenceIndex.get(j).record,[...history,id]));if(!v[key].size){const p=document.createElement('small');p.textContent='暂无引用记录';rel.append(p)}});d.append(rel)}});
+ return d;
+}
 function conceptBranch(id,allowed=null){
  const n=nodeMap[id],d=document.createElement('details');d.className='knowledge-concept';
  const docs=recordsForNode(id,false).filter(r=>!allowed||allowed.has(String(r.id)));
  const links=recordsForNode(id,true).filter(r=>knowledgeBindings[String(r.id)].parent!==id&&(!allowed||allowed.has(String(r.id))));
- const sum=document.createElement('summary');sum.textContent=n[1]+' · '+docs.length+(links.length?' + '+links.length+' 关联':'');d.append(sum);
- if(!docs.length&&!links.length){const p=document.createElement('p');p.className='hint';p.textContent=n[3];d.append(p)}
- docs.forEach(r=>d.append(docButton(r)));
- if(links.length){const label=document.createElement('small');label.textContent='跨节点引用';d.append(label);links.forEach(r=>d.append(docButton(r)))}
+ const sum=document.createElement('summary');sum.textContent=n[1];d.append(sum);const meta=document.createElement('div');meta.className='atlas-meta';meta.textContent='直属文章 '+docs.length+' 篇 · 涉及此概念 '+links.length+' 篇';d.append(meta);
+ d.append(makeButton('查看概念概览',()=>showConceptOverview(id),'text-button'));
+ docs.forEach(r=>d.append(articleBranch(r)));
+ if(links.length){const other=document.createElement('details');other.className='atlas-related';const h=document.createElement('summary');h.textContent='涉及此概念的其他文章（'+links.length+'）';other.append(h);for(const r of links){const label=document.createElement('small');label.textContent='主要归属：'+nodeMap[knowledgeBindings[String(r.id)].parent][1];other.append(label,articleBranch(r))}d.append(other)}
  d.dataset.node=id;return d;
+}
+function showConceptOverview(id){
+ knowledgeState.selected=null;document.querySelectorAll('.knowledge-item.active').forEach(b=>b.classList.remove('active'));const n=nodeMap[id];$('knowledgePath').textContent=groupMap[n[2]]+' / '+n[1];const holder=$('knowledgeArticle');holder.innerHTML='<div class="panel"><div class="tag">MATHEMATICAL ATLAS</div><h1>'+esc(n[1])+'</h1><p>'+esc(n[3])+'</p><div class="formula">'+esc(n[4])+'</div></div>';
+ for(const [title,records] of [['直属文章',recordsForNode(id,false)],['涉及此概念的其他文章',recordsForNode(id,true).filter(r=>knowledgeBindings[String(r.id)].parent!==id)]]){const h=document.createElement('h2');h.className='atlas-heading';h.textContent=title+'（'+records.length+'）';holder.append(h);const grid=document.createElement('div');grid.className='atlas-cards';for(const r of records){const card=document.createElement('div');card.className='panel atlas-card';const b=articleBranch(r);card.append(b);const bind=knowledgeBindings[String(r.id)];const p=document.createElement('p');p.textContent='主要归属：'+nodeMap[bind.parent][1];card.append(p);grid.append(card)}holder.append(grid)}
 }
 function renderKnowledgeTree(){
  const holder=$('knowledgeItems');holder.replaceChildren();const scope=knowledgeState.scope;
  if(scope?.method){
   const i=scope.method,head=document.createElement('h3');head.textContent='M'+i+' '+methods[i-1][0];holder.append(head);
   const selected=new Set(methodDocuments[i-1]);for(const [title,path] of methodRoutes[i-1]){const route=document.createElement('details');route.open=true;const s=document.createElement('summary');s.textContent=title;route.append(s);path.split(',').forEach(id=>route.append(conceptBranch(id)));holder.append(route)}
-  const direct=document.createElement('details');direct.open=true;direct.innerHTML='<summary>方法直接证据与原文</summary>';knowledgeState.records.filter(r=>selected.has(String(r.id))).forEach(r=>direct.append(docButton(r)));holder.append(direct);
+  const direct=document.createElement('details');direct.open=true;direct.innerHTML='<summary>方法直接证据与原文</summary>';knowledgeState.records.filter(r=>selected.has(String(r.id))).forEach(r=>direct.append(articleBranch(r)));holder.append(direct);
  }else if(scope?.node){const d=conceptBranch(scope.node);d.open=true;holder.append(d);
   const related=new Set(nodeMap[scope.node][5].split(','));nodes.forEach(n=>{if(n[5].split(',').includes(scope.node))related.add(n[0])});for(const id of related)if(nodeMap[id])holder.append(conceptBranch(id));
  }else{
   for(const [id,label] of groups){const d=document.createElement('details');d.className='knowledge-group';const s=document.createElement('summary');s.textContent=label;d.append(s);nodes.filter(n=>n[2]===id).forEach(n=>d.append(conceptBranch(n[0])));holder.append(d)}
-  const unbound=knowledgeState.records.filter(r=>!knowledgeBindings[String(r.id)]);if(unbound.length){const d=document.createElement('details');d.open=true;d.innerHTML='<summary>待人工归类（不自动匹配）</summary>';unbound.forEach(r=>d.append(docButton(r)));holder.append(d)}
+  const unbound=knowledgeState.records.filter(r=>!knowledgeBindings[String(r.id)]);if(unbound.length){const d=document.createElement('details');d.open=true;d.innerHTML='<summary>待人工归类（不自动匹配）</summary>';unbound.forEach(r=>d.append(articleBranch(r)));holder.append(d)}
  }
  $('knowledgeCount').textContent=knowledgeState.records.length+' 篇原始知识 · '+nodes.length+' 概念';
 }
 async function renderLibrary(){
- $('library').innerHTML='<div class="hero"><div class="tag">KNOWLEDGE TREE</div><h1>数理统计知识树</h1><p>沿实验方法、数学概念和原始知识文档逐层阅读。主归属唯一，跨概念引用保留。</p></div><div class="knowledge-layout"><aside class="panel knowledge-list"><div class="knowledge-meta"><span id="knowledgeCount">正在加载…</span></div><div class="actions"><button id="knowledgeAll" class="secondary">完整知识树</button><button id="knowledgeMap" class="secondary">全局图谱</button></div><div class="actions"><button id="knowledgeExpand" class="secondary">全部展开</button><button id="knowledgeCollapse" class="secondary">全部折叠</button></div><div id="knowledgeItems" class="knowledge-items"></div></aside><section class="knowledge-reader"><div id="knowledgePath" class="panel knowledge-path"></div><div id="knowledgeArticle" class="knowledge-article"><p class="hint">正在加载知识库…</p></div></section></div>';
+ $('library').innerHTML='<div class="hero"><div class="tag">KNOWLEDGE TREE</div><h1>数理统计知识树</h1><p>沿实验方法、数学概念和原始知识文档逐层阅读。区分文章归属、涉及概念与双向引用。</p></div><div class="knowledge-layout"><aside class="panel knowledge-list"><div class="knowledge-meta"><span id="knowledgeCount">正在加载…</span></div><div class="actions"><button id="knowledgeAll" class="secondary">完整知识树</button><button id="knowledgeMap" class="secondary">全局图谱</button></div><div class="actions"><button id="knowledgeExpand" class="secondary">全部展开</button><button id="knowledgeCollapse" class="secondary">全部折叠</button></div><div id="knowledgeItems" class="knowledge-items"></div></aside><section class="knowledge-reader"><div id="knowledgePath" class="panel knowledge-path"></div><div id="knowledgeArticle" class="knowledge-article"><p class="hint">正在加载知识库…</p></div></section></div>';
  $('knowledgeAll').onclick=()=>{knowledgeState.scope=null;knowledgeState.selected=null;renderKnowledgeTree();showLibraryIntro()};
  $('knowledgeMap').onclick=()=>view('map');
- $('knowledgeExpand').onclick=()=>document.querySelectorAll('#knowledgeItems details').forEach(d=>d.open=true);
+ $('knowledgeExpand').onclick=()=>document.querySelectorAll('#knowledgeItems .knowledge-group,#knowledgeItems .knowledge-concept').forEach(d=>d.open=true);
  $('knowledgeCollapse').onclick=()=>document.querySelectorAll('#knowledgeItems details').forEach(d=>d.open=false);
  try{await loadKnowledgeData()}catch(e){if(activeView==='library')$('knowledgeArticle').textContent='加载失败：'+e.message;return}
  if(activeView!=='library')return;
@@ -84,7 +101,7 @@ async function renderLibrary(){
  const scope=knowledgeState.scope;
  if(knowledgeState.selected!=null)selectKnowledge(knowledgeState.selected);
  else if(scope?.method)showLibraryIntro('M'+scope.method+'：'+methods[scope.method-1][0], '按左侧反向推理链打开概念及其原始文档。');
- else if(scope?.node)showLibraryIntro(nodeMap[scope.node][1],nodeMap[scope.node][3]);
+ else if(scope?.node)showConceptOverview(scope.node);
  else showLibraryIntro();
 }
 function showLibraryIntro(title='从实验问题走向数学原理',desc='选择左侧数学分支，展开概念，再阅读原始文档。也可直接从 M1–M10 进入对应知识链。'){
@@ -109,8 +126,7 @@ function selectKnowledge(id){
  if(!window.mnemoRenderRecord){$('knowledgeArticle').textContent='知识库渲染器未加载。';return}
  $('knowledgeArticle').innerHTML=window.mnemoRenderRecord(r);
  const refs=new Set();for(const link of $('knowledgeArticle').querySelectorAll('[data-knowledge-record]')){const target=(knowledgeState.records||[]).find(x=>String(x.id)===link.dataset.knowledgeRecord);if(target){link.title=knowledgeLabel(target);refs.add(String(target.id))}}
- const backlinks=(knowledgeState.records||[]).filter(x=>String(x.id)!==String(id)&&(x.latexSolutionText||'').includes('(knowledge:'+String(id)+')'));
- if(backlinks.length){const box=document.createElement('section');box.className='panel knowledge-backlinks';const h=document.createElement('h3');h.textContent='引用本知识点的文章';box.append(h);const chips=document.createElement('div');chips.className='chips';for(const x of backlinks)chips.append(makeButton(knowledgeLabel(x),()=>followKnowledgeReference(String(x.id)),'secondary'));box.append(chips);$('knowledgeArticle').append(box)}
+ const v=referenceIndex.get(String(id));if(v){const box=document.createElement('section');box.className='panel knowledge-backlinks atlas-cards';for(const [key,title] of [['out','本文引用'],['inc','引用本文']]){const col=document.createElement('div');col.className='ref-'+key;const h=document.createElement('h3');h.textContent=title+'（'+v[key].size+'）';col.append(h);for(const j of v[key])col.append(makeButton(knowledgeLabel(referenceIndex.get(j).record),()=>followKnowledgeReference(j),'secondary'));box.append(col)}$('knowledgeArticle').append(box)}
 
 }
 function openKnowledge(scope){
@@ -125,4 +141,4 @@ document.addEventListener('click',e=>{
  if(b.closest('dialog')&&$('detail').open)$('detail').close();
  openKnowledge(b.dataset.knowledgeMethod?{method:Number(b.dataset.knowledgeMethod)}:{node:b.dataset.knowledgeNode});
 });
-renderGuide();renderMap();render();
+const themeButton=$('atlasTheme');function setTheme(v){document.documentElement.dataset.theme=v;themeButton.textContent=v==='dark'?'切换浅色':'切换深色';try{localStorage.setItem('atlas-theme',v)}catch{}}let theme='light';try{theme=localStorage.getItem('atlas-theme')||theme}catch{}setTheme(theme==='dark'?'dark':'light');themeButton.onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');document.body.dataset.view='work';renderGuide();renderMap();render();
