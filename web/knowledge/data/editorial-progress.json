@@ -1682,12 +1682,17 @@
       "1795860999691.4443",
       "1795861278012.0151",
       "1795881182648.8792",
-      "1795883425490.24"
+      "1795883425490.24",
+      "1795885372114.4114",
+      "1795885443097.7476",
+      "1795885861385.6025",
+      "1795885952395.388",
+      "1795934683500.0596"
     ],
-    "count": 60,
+    "count": 65,
     "total": 74,
-    "remaining": 14,
-    "note": "60 articles deeply edited and visually accepted."
+    "remaining": 9,
+    "note": "65 articles deeply edited; 60 visually accepted per review record; 61–65 pending render review."
   },
   "visualEditorial": {
     "records": 60,
