@@ -1662,20 +1662,36 @@
       "1795663700431.038",
       "1795673675739.9124",
       "1795675681012.1858",
-      "1795675804913.0925"
+      "1795675804913.0925",
+      "1795676501315.6624",
+      "1795679718844.3374",
+      "1795690205480.955",
+      "1795746106831.3538",
+      "1795746712920.6416",
+      "1795747141337.336",
+      "1795747273275.2656",
+      "1795749536696.4812",
+      "1795751010647.9514",
+      "1795751205210.8455",
+      "1795763154057.223",
+      "1795763607249.943",
+      "1795798905733.5125",
+      "1795799098894.0864",
+      "1795854732816.6567"
     ],
-    "count": 40,
+    "count": 55,
     "total": 74,
-    "remaining": 34,
-    "note": "40 articles edited; newest five pending visual review."
+    "remaining": 19,
+    "note": "55 articles deeply edited; 55 visually reviewed per acceptance record."
   },
   "visualEditorial": {
-    "records": 40,
-    "addedWidgets": 48,
+    "records": 55,
     "repairedExistingTypes": [
       "sample_se"
     ],
-    "verification": "Previous 35 passed; latest five pending.",
-    "initialRun": 48952126814
+    "verification": "Articles 1–55 accepted per review record; 51–55 CI screenshot artifact 16619404852.",
+    "initialRun": 48952126814,
+    "latestArtifactId": 16619404852,
+    "remaining": 19
   }
 }
