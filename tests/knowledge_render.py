@@ -36,7 +36,10 @@ try:
             page.locator('#knowledgeArticle img').evaluate_all("imgs=>imgs.forEach(e=>{e.loading='eager'})")
             page.wait_for_function("Array.from(document.querySelectorAll('#knowledgeArticle img')).every(e=>e.complete)")
             assert page.evaluate("Array.from(document.querySelectorAll('#knowledgeArticle img')).every(e=>e.naturalWidth>0)"),r['indexTitle']
+            # Loaded dimensions alone do not guarantee that async-decoded images have painted.
+            page.locator('#knowledgeArticle img').evaluate_all("imgs=>Promise.all(imgs.map(e=>e.decode()))")
             page.evaluate("document.querySelectorAll('header').forEach(e=>e.style.position='static'); window.scrollTo(0,0)")
+            page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
             page.locator('#knowledgeArticle').screenshot(path=str(out/(str(r['id'])+'.png')))
             for widget in page.locator('#knowledgeArticle .mnemo-viz').all():
                 assert not widget.locator('svg').get_attribute('viewBox') is None
