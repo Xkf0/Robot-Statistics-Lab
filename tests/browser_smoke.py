@@ -56,7 +56,13 @@ try:
         page.locator('#knowledgeExpand').click()
         assert page.locator('#knowledgeItems .knowledge-item').count()>=74
         page.screenshot(path=str(OUT/'atlas-tree.png'),full_page=True)
-        page.locator('#knowledgeItems .knowledge-item[data-id="1796795867703.702"]').first.click()
+        branch=page.locator('#knowledgeItems .atlas-disclosure:not([disabled]):visible').first
+        branch.click();assert branch.get_attribute('aria-expanded')=='true'
+        page.locator('#knowledgeItems .atlas-rel:visible').first.locator('summary').click()
+        page.screenshot(path=str(OUT/'atlas-expanded.png'),full_page=True)
+        page.locator('#knowledgeItems .atlas-overview-link:visible').first.click()
+        page.screenshot(path=str(OUT/'atlas-concept.png'),full_page=True)
+        page.locator('#knowledgeItems .knowledge-item[data-id="1796795867703.702"]:visible').first.click()
         page.wait_for_selector('#knowledgeArticle .mnemo-record .mnemo-title')
         assert '机器人实验统计' in page.locator('#knowledgeArticle .mnemo-title').inner_text()
         assert 'katex' in page.evaluate(r"window.mnemoRenderInlineTitle('得分 $U(\\theta)$')")
@@ -67,7 +73,7 @@ try:
         page.wait_for_selector('#knowledgeItems .knowledge-item[data-id="1794501140014.1218"]',state='attached')
         page.locator('#knowledgeExpand').click()
         assert page.locator('#knowledgeItems h3').inner_text().startswith('M1')
-        page.locator('#knowledgeItems .knowledge-item[data-id="1794501140014.1218"]').first.click()
+        page.locator('#knowledgeItems .knowledge-item[data-id="1794501140014.1218"]:visible').first.click()
         page.wait_for_selector('#knowledgeArticle .mnemo-record')
         page.locator('nav button[data-view=map]').click()
         page.locator('#toggleRefs').click();page.wait_for_selector('[data-article]');page.screenshot(path=str(OUT/'atlas-references.png'));page.locator('#toggleRefs').click()
