@@ -47,7 +47,7 @@ function recordsForNode(id,secondary=true){
 }
 function knowledgeLabel(r){return String(r.indexTitle||r.title||'（无标题）')}
 function shortLabel(r,n=32){const a=Array.from(knowledgeLabel(r));return a.length>n?a.slice(0,n).join('')+'…':a.join('')}
-function docButton(r){const b=makeButton(shortLabel(r,64),()=>selectKnowledge(r.id),'knowledge-item');b.dataset.id=String(r.id);b.title=knowledgeLabel(r);b.classList.toggle('active',String(r.id)===String(knowledgeState.selected));return b}
+function docButton(r){const label=knowledgeLabel(r);const b=makeButton(label,()=>selectKnowledge(r.id),'knowledge-item');if(window.mnemoRenderInlineTitle)b.innerHTML=window.mnemoRenderInlineTitle(label);b.dataset.id=String(r.id);b.title=label;b.classList.toggle('active',String(r.id)===String(knowledgeState.selected));return b}
 function conceptBranch(id,allowed=null){
  const n=nodeMap[id],d=document.createElement('details');d.className='knowledge-concept';
  const docs=recordsForNode(id,false).filter(r=>!allowed||allowed.has(String(r.id)));

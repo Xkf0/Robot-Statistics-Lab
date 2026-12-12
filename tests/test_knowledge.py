@@ -72,3 +72,12 @@ class Knowledge(unittest.TestCase):
                 for name in re.findall(r'!\\[[^\\]\\n]*\\]\\(([^)\\n]+)\\)',record.get(field) or ''):
                     if not name.startswith(('http://','https://')):
                         self.assertTrue((KNOWLEDGE/'images'/name).is_file(), (record['id'],name))
+
+    def test_editorial_short_plain_index_titles(self):
+        records=json.loads((KNOWLEDGE/'data'/'mathProblems.json').read_text(encoding='utf-8'))['records']
+        for r in records:
+            title=r['indexTitle']
+            self.assertTrue(0 < len(title) <= 64, (r['id'],title))
+            self.assertNotIn('$', title)
+            self.assertNotIn(chr(92), title)
+            self.assertNotIn(chr(10), title)
