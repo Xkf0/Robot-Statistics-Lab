@@ -8,3 +8,19 @@ header{padding:14px 28px;gap:24px}.brand b{font-size:18px}.logo{font-size:25px;b
 
 /* Visual review fixes */
 .metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr))}.metric{container-type:inline-size;padding:14px;min-width:0}.metric b{font-size:clamp(16px,10cqi,25px);overflow-wrap:normal;word-break:normal;font-variant-numeric:tabular-nums;line-height:1.4}.atlas-count{font-size:12px;gap:12px}.atlas-row{border-radius:6px}.atlas-row:has(.knowledge-item.active){background:var(--raised);box-shadow:inset 2px 0 var(--accent)}.atlas-article-body>.knowledge-item::before{content:'▤';font-size:11px;color:var(--muted);margin-right:6px}.atlas-children{border-left:1px solid var(--muted)}.knowledge-items .atlas-rel.ref-out{border-left:2px solid var(--out)}.knowledge-items .atlas-rel.ref-inc{border-left:2px solid var(--inc)}.atlas-card-formula{display:block;overflow-x:auto;min-height:64px;font-family:inherit}.atlas-card-formula .katex-display{margin:0}.atlas-study-card{gap:10px}.atlas-branch-card{align-self:start}.atlas-branch-symbol{width:44px;height:44px;font-size:27px}.atlas-concept-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:3px 12px}.atlas-concept-link{font-size:12px;line-height:1.5}.atlas-card-rel .atlas-count{font-size:12px}.graph-box:has([data-article]){height:clamp(350px,52vw,620px)}.graph-box:has([data-article]) svg{overflow:hidden}.graph-box:has([data-article]) g.node{outline:none}.graph-box:has([data-article]) g.node:focus rect{stroke-width:3px}
+
+/* Theme contract: title renderer inherits ink; visualizations keep their own readable palette. */
+.knowledge-item .latex-content,.knowledge-item .latex-content *, .atlas-study-card>.knowledge-item .latex-content,.atlas-study-card>.knowledge-item .latex-content *{--latex-color:currentColor;color:inherit}
+.knowledge-item{--latex-color:var(--ink)}.knowledge-item.active{--latex-color:var(--accent)}
+.knowledge-article .mnemo-record{--latex-color:var(--ink)}
+:root[data-theme=dark] .knowledge-article .latex-own-summary,:root[data-theme=dark] .knowledge-article .latex-own-outline{background:var(--raised);border-color:var(--border);border-left-color:var(--accent)}
+:root[data-theme=dark] .knowledge-article .latex-own-summary-head,:root[data-theme=dark] .knowledge-article .latex-own-outline-head{color:var(--accent)}
+/* SVG plots include hard-coded light-theme colors. Keep an intentional, bounded light plotting surface rather than blindly recoloring data marks. */
+:root[data-theme=dark] .knowledge-article .mnemo-viz{background:var(--raised);border-color:var(--border);box-shadow:none;color:var(--ink)}
+:root[data-theme=dark] .knowledge-article .mnemo-viz .mv-stage{background:#f1f2f3;border-radius:8px;padding:8px;color:#20252b}
+:root[data-theme=dark] .knowledge-article .mnemo-viz .mv-tab,:root[data-theme=dark] .knowledge-article .mnemo-viz .mv-btn{background:var(--surface);color:var(--ink);border-color:var(--border)}
+:root[data-theme=dark] .knowledge-article .mnemo-viz .mv-tab[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+:root[data-theme=dark] .knowledge-article .mnemo-viz .mv-note{color:var(--muted)}
+:root[data-theme=dark] .knowledge-article .mnemo-viz label,:root[data-theme=dark] .knowledge-article .mnemo-viz .mv-controls{color:var(--ink)}
+:root[data-theme=dark] .knowledge-article .img-frame.is-paper img{mix-blend-mode:normal}
+.atlas-graph-filter{display:flex;align-items:center;gap:6px;font-size:12px}.atlas-graph-filter select{margin:0;width:auto;padding:7px 10px}.atlas-study-card>.knowledge-item{border:0;text-align:left;background:transparent}.atlas-study-card>.knowledge-item:hover{color:var(--accent)}.atlas-count{font-weight:500}.atlas-row:focus-within{outline:1px solid var(--accent)}.atlas-branch-card{border-top:2px solid var(--accent)}
