@@ -241,13 +241,13 @@ function _chiDistributionSet(input) {
   _chiDistributionDraw(el);
 }
 function _chiDistributionDraw(el) {
-  var df = Number(el.dataset.df), x0 = Number(el.dataset.observed), W = 720, H = 330, L = 55, R = 15, T = 20, B = 40;
+  var df = Number(el.dataset.df), x0 = Number(el.dataset.observed), W = 720, H = 360, L = 55, R = 15, T = 32, B = 58;
   var colors = {1:'#1689e8',2:'#44b78a',3:'#46ae71',5:'#a777da',10:'#dda917',20:'#888e96'};
   function pdf(x,k) { return x <= 0 ? 0 : Math.exp((k/2-1)*Math.log(x)-x/2-(k/2)*Math.log(2)-_gammaln(k/2)); }
   var ymax = .5, innerW = W-L-R, innerH = H-T-B;
   function px(x){return L+x/40*innerW} function py(y){return T+innerH-Math.min(y,.5)/ymax*innerH}
   var svg = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="卡方分布概率密度与右尾面积" style="width:100%;height:auto;background:transparent">';
-  for(var tick=0;tick<=40;tick+=5)svg+='<path d="M'+px(tick)+' '+T+'V'+(H-B)+'" stroke="#e7e9ec"/><text x="'+px(tick)+'" y="'+(H-15)+'" text-anchor="middle" font-size="15" fill="#8a929b">'+tick+'</text>';
+  for(var tick=0;tick<=40;tick+=5)svg+='<path d="M'+px(tick)+' '+T+'V'+(H-B)+'" stroke="#e7e9ec"/><text x="'+px(tick)+'" y="'+(H-B+22)+'" text-anchor="middle" font-size="15" fill="#596371">'+tick+'</text>';
   for(var yt of [.1,.2,.3,.4])svg+='<path d="M'+L+' '+py(yt)+'H'+(W-R)+'" stroke="#e7e9ec"/><text x="'+(L-9)+'" y="'+(py(yt)+5)+'" text-anchor="end" font-size="14" fill="#8a929b">'+yt.toFixed(1)+'</text>';
   for(var k of [1,2,3,5,10,20]) {var d='';for(var i=0;i<=400;i++){var x=Math.max(.03,i/10),y=pdf(x,k);d+=(i?'L':'M')+px(x).toFixed(1)+' '+py(y).toFixed(1)}svg+='<path d="'+d+'" fill="none" stroke="'+colors[k]+'" stroke-width="'+(k===df?3:1.8)+'" opacity="'+(k===df?1:.88)+'"/>';}
   if(!colors[df]){var d2='';for(var j=0;j<=400;j++){var xx=Math.max(.03,j/10);d2+=(j?'L':'M')+px(xx).toFixed(1)+' '+py(pdf(xx,df)).toFixed(1)}svg+='<path d="'+d2+'" fill="none" stroke="#1689e8" stroke-width="3"/>';}
@@ -258,7 +258,7 @@ function _chiDistributionDraw(el) {
     '<rect x="'+chipX+'" y="'+chipY+'" width="70" height="26" rx="13" fill="#1689e8"/>'+
     '<text x="'+(chipX+35)+'" y="'+(chipY+18)+'" text-anchor="middle" fill="white" font-size="14" font-weight="bold">χ² = '+x0.toFixed(1)+'</text>';
   svg+='<path d="M'+L+' '+T+'V'+(H-B)+'H'+(W-R)+'" fill="none" stroke="#777e86" stroke-width="2"/>';
-  svg+='<text x="'+(L+8)+'" y="'+(T+16)+'" font-size="16" font-weight="bold">Density</text><text x="'+(W/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="18" font-weight="bold">χ²</text></svg>';
+  svg+='<text x="'+L+'" y="20" font-size="16" font-weight="bold">Density</text><text x="'+(W/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="18" font-weight="bold">χ²</text></svg>';
   el.querySelector('.chi-dist-chart').innerHTML='<div class="chi-dist-legend">'+[1,2,3,5,10,20].map(function(k){return '<span class="'+(k===df?'selected':'')+'"><i style="background:'+colors[k]+'"></i>df '+k+'</span>'}).join('')+'<span><i style="background:#88bdff"></i>Selected</span></div>'+svg;
   el.querySelector('.chi-dist-df').textContent=df;el.querySelector('.chi-dist-x').textContent=x0.toFixed(3);
   var prob=el.querySelector('.chi-dist-prob'),tex='P\\!\\left(\\chi^2_{'+df+'}\\ge '+x0.toFixed(2)+'\\right)\\approx '+_chi2SF(x0,df).toFixed(4);
@@ -384,7 +384,8 @@ function _mvWilson(c, id) {
     s += _mvTxt(L - 14, y + 5, nn + '次', 'end', 15, '#20252b');
     s += '<rect x="' + (L + lo * plotW) + '" y="' + (y - 11) + '" width="' + Math.max(8, (hi - lo) * plotW) + '" height="22" rx="11" fill="' + fill + '"/>';
     s += '<circle cx="' + cx + '" cy="' + y + '" r="6" fill="' + point + '"/>';
-    s += _mvTxt(cx, y - 15, _mvPct(lo, 1) + ' – ' + _mvPct(hi, 1), 'middle', 12, nn === n ? '#0d9488' : '#6b7280', nn === n ? '700' : '');
+    var labelX = Math.max(L + 52, Math.min(W - R - 52, cx));
+    s += _mvTxt(labelX, y - 18, _mvPct(lo, 1) + ' – ' + _mvPct(hi, 1), 'middle', 12, nn === n ? '#0d9488' : '#6b7280', nn === n ? '700' : '');
     var row = { n: nn, k: k, lo: lo, hi: hi };
     rows.push(row); if (nn === n) selRow = row;
   });
@@ -442,7 +443,7 @@ function _mvLogistic(c, id) {
   var s = _mvGrid(L, T, plotW, plotH, 4, 0);
   for (var g = 0; g <= 4; g++) s += _mvTxt(L - 8, T + plotH - plotH * g / 4 + 5, (g * 25) + '%', 'end', 13, '#6b7280');
   s += '<rect x="' + px(400) + '" y="' + T + '" width="' + (W - R - px(400)) + '" height="' + plotH + '" fill="#fff6ea" opacity=".8"/>';
-  s += _mvTxt((px(400) + W - R) / 2, T + 20, '外推预测区', 'middle', 12, '#c96a12');
+  s += _mvTxt((px(400) + W - R) / 2, T - 6, '外推预测区', 'middle', 12, '#a9530a');
   var curve = '';
   for (var i = 0; i <= 120; i++) {
     var v = Math.exp((lo + (hi - lo) * i / 120) * Math.LN2), yy = py(pAt(v));
@@ -510,7 +511,7 @@ function _mvPearson(c, id) {
   var p = _chi2SF(stat, 3), crit = _chi2Crit(3, .05);
   var W = 720, H = 380, L = 64, R = 24, T = 24, B = 64, plotW = W - L - R, plotH = H - T - B;
   var s = _mvGrid(L, T, plotW, plotH, 4, 0);
-  for (var g = 0; g <= 4; g++) s += _mvTxt(L - 8, T + plotH - plotH * g / 4 + 5, (g * 25) + '%', 'end', 13, '#6b7280');
+  for (var g = 0; g <= 4; g++) s += _mvTxt(L - 8, T + plotH - plotH * g / 4 + 5, (g * 25) + '%', 'end', 13, '#4b5563');
   var bw = 54, gap = (plotW - 4 * bw) / 5;
   counts.forEach(function (v, i) {
     var x = L + gap + i * (bw + gap), pv = v / 100, base = Math.min(pv, pbar), top = Math.max(pv, pbar);
@@ -523,8 +524,7 @@ function _mvPearson(c, id) {
     s += _mvTxt(x + bw / 2, H - 26, '组 ' + (i + 1), 'middle', 14, '#374151');
   });
   s += '<path d="M' + L + ' ' + (T + plotH - pbar * plotH) + 'H' + (W - R) + '" stroke="#0d9488" stroke-width="2" stroke-dasharray="7 5"/>';
-  s += '<rect x="' + (L + 6) + '" y="' + (T + plotH - pbar * plotH - 18) + '" width="122" height="18" rx="9" fill="#fff" opacity=".9"/>';
-  s += _mvTxt(L + 10, T + plotH - pbar * plotH - 5, '共同成功率 ' + _mvPct(pbar, 0), 'start', 12, '#0d9488', '700');
+  s += _mvTxt(W - R, H - 5, '共同成功率 ' + _mvPct(pbar, 0), 'end', 13, '#087c72', '700');
   var controls = counts.map(function (v, i) {
     return '<label class="mv-range" style="flex:1 1 48%"><span><span>第 ' + (i + 1) + ' 组成功次数</span><b>' + v + '/100</b></span>'
       + '<input aria-label="第 ' + (i + 1) + ' 组成功次数" type="range" min="0" max="100" step="1" value="' + v + '" oninput="_mnemoVizSet(\'' + id + '\',\'g' + i + '\',this.value)"></label>';
@@ -1192,7 +1192,10 @@ function _fisherSvg(type, v) {
     s += '<path d="M30 12V175H325" fill="none" stroke="#777"/>';
     for (var g=0;g<5;g++) s += '<path d="M30 '+(175-g*38)+'H325" stroke="#ddd"/>';
     [0,1].forEach(function(mu,j){ var d=''; for(var i=0;i<=240;i++){var x=-8+17*i/240, y=Math.exp(-Math.pow(x-mu,2)/(2*v*v))/(Math.sqrt(2*Math.PI)*v);d+=(i?'L':'M')+(30+(x+8)*295/17).toFixed(2)+' '+(175-y*190).toFixed(2);}s+='<path d="'+d+'" fill="none" stroke="'+(j?'#d97706':'#3276c5')+'" stroke-width="2.5"/>'; });
-    s+=t(35,202,'−8     −4             0              4             8');
+    [-8,-4,0,4,8].forEach(function(x){
+      var tick=30+(x+8)*295/17;
+      s+='<path d="M'+tick+' 175v5" stroke="#777"/><text x="'+tick+'" y="197" text-anchor="middle" font-size="12" fill="#374151">'+x+'</text>';
+    });
   } else if (type === 'metric') {
     s+='<path d="M15 105H160M87 25V185M180 105H325M252 25V185" stroke="#aaa"/>';
     s+='<circle cx="87" cy="105" r="65" fill="#3276c5" fill-opacity=".1" stroke="#3276c5" stroke-width="2"/>';
@@ -1283,7 +1286,8 @@ function _fisherCompareUpdate(input) {
   root.querySelector('.fc-detour-bar').style.width=(Math.SQRT2*(2*Math.log(h)+4/h)/7*100)+'%';
   var y=195-40*h;
   root.querySelector('.fc-path').setAttribute('d','M65 155V'+y+'H285V155');
-  root.querySelector('.fc-label').setAttribute('y',y-5);
+  // Keep the height label above both the detour and the geodesic.
+  root.querySelector('.fc-label').setAttribute('y',Math.min(y,195-40*Math.sqrt(5))-10);
   root.querySelector('.fc-label').textContent='v = '+h.toFixed(1);
 }
 function _fisherCompareHtml(c) {

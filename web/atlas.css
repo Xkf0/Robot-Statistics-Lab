@@ -22,6 +22,27 @@ header{padding:14px 28px;gap:24px}.brand b{font-size:18px}.logo{font-size:25px;b
 :root[data-theme=dark] .knowledge-article .mnemo-viz .mv-tab[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 :root[data-theme=dark] .knowledge-article .mnemo-viz .mv-note{color:var(--muted)}
 :root[data-theme=dark] .knowledge-article .mnemo-viz label,:root[data-theme=dark] .knowledge-article .mnemo-viz .mv-controls{color:var(--ink)}
+:root[data-theme=dark] .mnemo-viz :is(.mv-range b,.mv-kpis strong,.mv-msg){color:var(--ink)}
+:root[data-theme=dark] .mnemo-viz :is(.mv-kpis span,.mv-legend){color:var(--muted)}
+:root[data-theme=dark] .mnemo-viz .mv-kpis{border-color:var(--border)}
+:root[data-theme=dark] .mnemo-viz .mv-kpis strong.mv-teal{color:var(--inc)}
+:root[data-theme=dark] .mnemo-viz .mv-kpis strong.mv-orange{color:var(--accent)}
+/* These plots draw dark axes and labels on a paper background. */
+.knowledge-article .mnemo-record :is(.fisher-widget,.fisher-compare,.fisher-geodesic,.bernoulli-kl,.chi-widget,.chi-distribution,.mnemo-stat){
+  color-scheme:light;
+  background:#fff;
+  color:#20252b;
+}
+.knowledge-article .mnemo-record :is(.fisher-widget,.fisher-compare,.fisher-geodesic,.bernoulli-kl,.chi-widget,.chi-distribution,.mnemo-stat) :is(label,p,small){color:#374151}
+.knowledge-article .chi-distribution .chi-dist-legend{color:#525d70}
+.knowledge-article .latex-doc code{background:var(--raised);color:var(--ink)}
+.knowledge-article .latex-doc pre{overflow:auto}
+.atlas-study-card p .latex-content{color:inherit}
+.knowledge-article .mnemo-viz :is(.mv-controls,.mv-kpis,.mv-note):empty{display:none}
+@media(max-width:700px){
+  .knowledge-article .mv-stage{overflow-x:auto}
+  .knowledge-article .mv-stage .mv-svg{min-width:620px}
+}
 :root[data-theme=dark] .knowledge-article .img-frame.is-paper img{mix-blend-mode:normal}
 .atlas-graph-filter{display:flex;align-items:center;gap:6px;font-size:12px}.atlas-graph-filter select{margin:0;width:auto;padding:7px 10px}.atlas-study-card>.knowledge-item{border:0;text-align:left;background:transparent}.atlas-study-card>.knowledge-item:hover{color:var(--accent)}.atlas-count{font-weight:500}.atlas-row:focus-within{outline:1px solid var(--accent)}.atlas-branch-card{border-top:2px solid var(--accent)}
 

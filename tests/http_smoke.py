@@ -20,8 +20,8 @@ try:
     with urllib.request.urlopen(base+'/knowledge/renderer/mnemo-renderer.js',timeout=5) as r:
         assert b'mnemoRenderRecord' in r.read()
     with urllib.request.urlopen(base+'/knowledge/renderer/katex/katex.min.js',timeout=5) as r:
-        assert r.status==200
+        assert r.status==200 and r.read()
     with urllib.request.urlopen(base+'/knowledge/images/'+urllib.parse.quote(first_image),timeout=5) as r:
-        assert r.status==200 and r.read(4)
+        assert r.status==200 and r.read()
     print('HTTP static files, 10 API methods and 74 knowledge articles OK')
 finally:httpd.shutdown();httpd.server_close();thread.join(timeout=3)
