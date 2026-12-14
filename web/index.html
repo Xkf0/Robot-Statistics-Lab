@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Robot Statistics Lab | 机器人实验统计工作台</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=atlas-3">
 <link rel="stylesheet" href="knowledge/renderer/katex/katex.min.css">
 <link rel="stylesheet" href="knowledge/renderer/mnemo-renderer.css">
 <link rel="stylesheet" href="knowledge/knowledge.css">
@@ -12,12 +12,33 @@
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo">∿</span><div><b>Robot Statistics Lab</b><small>机器人实验 · 统计推断 · 数学索引</small></div></div>
-  <nav><button data-view="home" class="active">首页</button><button data-view="work">实验工作台</button><button data-view="guide">方法决策树</button><button data-view="map">全局知识图谱</button><button data-view="library">知识库</button></nav>
-  <button id="atlasTheme" class="secondary" type="button">切换深色</button>
+  <div class="topbar">
+    <div class="brand">
+      <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="currentColor"/>
+        <path d="M8 25v-6m7 6V12m7 13V8m7 17V15" stroke="var(--on-accent)" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>
+      Robot Statistics Lab
+    </div>
+    <nav aria-label="主导航">
+      <button data-view="home" class="active">首页</button>
+      <button data-view="work">实验工作台</button>
+      <button data-view="guide">方法指南</button>
+      <button data-view="map">知识图谱</button>
+      <button data-view="library">知识库</button>
+    </nav>
+    <button id="atlasTheme" type="button">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+    </button>
+  </div>
 </header>
 <div class="shell">
-  <aside><div class="eyebrow">EXPERIMENT WORKBENCH</div><div id="menu"></div><div class="sidefoot">以实验问题为起点<br>以数学原理为归宿</div></aside>
+  <aside class="method-list">
+    <h2>统计方法</h2>
+    <button id="menuToggle" class="secondary" aria-controls="menu" aria-expanded="false">切换统计方法</button>
+    <div id="menu"></div>
+  </aside>
   <main id="main">
     <section id="home"></section><section id="work" hidden></section>
     <section id="guide" hidden></section>
@@ -25,13 +46,13 @@
     <section id="library" hidden></section>
   </main>
 </div>
-<dialog id="detail"><div id="detailBody"></div><form method="dialog"><button class="secondary">关闭</button></form></dialog>
+<dialog id="detail" aria-labelledby="conceptTitle"><div id="detailBody"></div><form method="dialog"><button class="secondary">关闭</button></form></dialog>
 <script>window.MathJax={tex:{inlineMath:[["$","$"],["\\(","\\)"]],displayMath:[["$$","$$"],["\\[","\\]"]]},svg:{fontCache:"local"},startup:{typeset:false}};</script>
 <script src="vendor/mathjax-tex-svg.js"></script>
 <script>window.MNEMO_IMG_BASE='knowledge/images/';</script>
 <script src="knowledge/renderer/katex/katex.min.js"></script>
 <script src="knowledge/renderer/mnemo-renderer.js"></script>
 <script src="data.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=atlas-3"></script>
 </body>
 </html>

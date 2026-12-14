@@ -2,9 +2,9 @@
 
 机器人实验统计工作台。以实验问题为入口，通过 M1–M10 反向索引数学理论。独立项目，不修改或依赖 Mnemosyne 的运行时。
 
-## 1. 启动（Windows）
+## 1. 启动（Windows / macOS / Linux）
 
-安装标准 CPython 3.10–3.13（python.org 安装包，勾选 “Add python.exe to PATH”），解压项目，双击 `start_windows.bat`。启动器会自动选择可用的 Windows Python、创建 `.venv`、首次联网安装依赖，并在端口就绪后打开浏览器。MSYS2/Cygwin 自带的 Python 无法安装本项目的 NumPy/SciPy 二进制包，启动器会跳过；如果自动检测失败，请安装 python.org 版本后重试。也可以在项目根目录执行：
+**Windows：** 安装标准 CPython 3.10–3.13（python.org 安装包，勾选 “Add python.exe to PATH”），解压项目，双击 `start_windows.bat`。启动器会自动选择可用的 Windows Python、创建 `.venv`、首次联网安装依赖，并在端口就绪后打开浏览器。MSYS2/Cygwin 自带的 Python 无法安装本项目的 NumPy/SciPy 二进制包，启动器会跳过；如果自动检测失败，请安装 python.org 版本后重试。也可以在项目根目录执行：
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -13,9 +13,23 @@ python server.py --open
 
 打开 http://127.0.0.1:8765 。`--open` 表示服务就绪后自动打开浏览器；如果 8765 已被占用，可改用 `python server.py --port 8766 --open`。不要直接双击 web/index.html：计算需要本地 Python API。默认只绑定回环地址，本项目不含公网认证、权限控制或部署配置。
 
-Linux/macOS 可运行 `bash start.sh`，或使用同样的 Python 命令。
+Linux/macOS 同样支持。macOS 可直接双击 `start_mac.command`（Finder 会在 Terminal 中运行；首次可能需在「系统设置 → 隐私与安全性」中允许），或在项目根目录执行：
+
+```bash
+bash start.sh
+```
+
+`start.sh` 会自动挑选 Python 3.9+（优先 `python3.13`…`python3`）、清理从 Windows 复制来的不兼容 `.venv`、创建 `.venv`、首次联网安装依赖，并在端口就绪后打开浏览器；参数原样转发，例如 `bash start.sh --port 8766`。Linux 无图形界面时浏览器打开会静默失败，服务本身照常运行，用 `curl` 或远程端口访问即可。
 
 ## 2. 已实现功能
+
+首页按成功率估计、模型比较、训练趋势和实验稳定性分组。点击卡片选择具体方法，或通过「帮我选方法」逐步判断。右上角切换昼夜主题，选择保存在当前浏览器。场景和插画均为本地资源，系统开启减少动态效果时暂停悬浮动画。
+
+工作台优先展示实验输入与分析结果，下方「相关概念与推导路径」可展开。窄屏通过「切换统计方法」切换工具。
+
+知识库按原有六个数学分支排列。每篇文章只按主概念归入一个分支，可直接点标题，或搜索概念、文章标题及用途。工作台的「了解计算原理」只列出当前方法的相关文档。
+
+知识图谱中点击概念，点击弹窗内带「阅读 →」的文章标题直接打开正文。其他提及该概念的文章、公式、关联概念和实验方法按需展开。无对应文章时显示概念说明。通过「显示选项」切换关联线、展开或折叠分支。文章引用图中，点击两侧文章切换中心，点击中心文章阅读。
 
 - M1 Wilson 得分区间（90/95/99%），得分曲线、阈值、计数滑块。
 - M2 独立两组 Fisher 双侧精确检验、固定边际超几何分布和概率排序尾部。
@@ -72,9 +86,9 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 python tests/http_smoke.py
 ```
 
-已验证 16 个 unittest 测试（包括 M1–M10 示例、边界计数、与 SciPy/statsmodels 交叉验证、原文导入 fixture、74 篇知识库数据与 410 张图片完整性、全部 LaTeX 模式与知识树映射）、真实本地 HTTP 静态页面与 10 个 API、图谱节点/关系/路线引用一致性。
+已验证 19 个 unittest 测试（包括 M1–M10 示例、边界计数、与 SciPy/statsmodels 交叉验证、原文导入 fixture、74 篇知识库数据与 410 张图片完整性、全部 LaTeX 模式与知识树映射）、真实本地 HTTP 静态页面与 10 个 API、图谱节点/关系/路线引用一致性。
 
-浏览器测试（需 Playwright 和 Chromium，Linux 默认 `/usr/bin/chromium`，可通过 `CHROMIUM` 指定实际路径；Windows 可用 `set CHROMIUM=C:\Program Files\Google\Chrome\Application\chrome.exe`）：
+浏览器测试（需 Playwright 和 Chromium；脚本会自动搜索 Linux 的 `/usr/bin/chromium`、macOS 的 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` 及 Windows 的默认 Chrome 安装路径，找不到时回退到 Playwright 自带的 Chromium，也可用 `CHROMIUM` 指定实际路径）：
 
 ```bash
 python -m pip install playwright
@@ -93,7 +107,7 @@ engine.py                  统计计算引擎
 server.py                  本地 HTTP 服务
 web/index.html             页面骨架
 web/style.css              视觉设计
-web/app.js                 交互、图表、知识图谱
+web/app.js                 交互、图表、知识图谱、知识库目录及文章用途说明
 web/data.js                方法、数学节点、关联关系、推理路径
 web/knowledge/             内置知识库：74 篇文章、410 张图片、KaTeX 与 Mnemosyne 渲染器
 web/knowledge/knowledge.css 知识库列表/阅读器布局
@@ -101,8 +115,13 @@ web/vendor/                MathJax SVG bundle 及许可证
 scripts/import_sources.py  原文/图片导入与章节索引
 scripts/export_mnemo_stats.py 从 Mnemosyne 实时库重导出数理统计 JSON
 scripts/start_windows.ps1  Windows 启动器：查找 Python、创建 .venv、安装依赖
- tests/                    数值、HTTP、浏览器及迁移验证
+start_windows.bat          Windows 双击入口
+start.sh                   macOS/Linux 启动器：查找 Python 3.9+、重建不兼容 .venv、装依赖、开浏览器
+start_mac.command          macOS 双击入口（Terminal）
+tests/                    数值、HTTP、浏览器及迁移验证
 ```
+
+文章用途说明随 `app.js` 一起更新，目录使用 `data.js` 中的原始概念归属。发布新版时同步更新 `web/index.html` 中变更脚本及样式的 `v` 参数。
 
 ## 7. 统计和产品边界
 

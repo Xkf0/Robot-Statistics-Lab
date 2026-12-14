@@ -253,17 +253,17 @@ function _chiDistributionDraw(el) {
   if(!colors[df]){var d2='';for(var j=0;j<=400;j++){var xx=Math.max(.03,j/10);d2+=(j?'L':'M')+px(xx).toFixed(1)+' '+py(pdf(xx,df)).toFixed(1)}svg+='<path d="'+d2+'" fill="none" stroke="#1689e8" stroke-width="3"/>';}
   var shade='M'+px(x0)+' '+(H-B);for(var n=Math.ceil(x0*10);n<=400;n++){var sx=n/10;shade+='L'+px(sx).toFixed(1)+' '+py(pdf(Math.max(.03,sx),df)).toFixed(1)}shade+='L'+px(40)+' '+(H-B)+'Z';
   svg+='<path d="'+shade+'" fill="#1689e8" fill-opacity=".12"/><path d="M'+px(x0)+' '+(H-B)+'V'+py(pdf(Math.max(.03,x0),df))+'" stroke="#1689e8" stroke-width="2"/>';
-  var markerY=py(pdf(Math.max(.03,x0),df)),chipX=Math.min(W-85,px(x0)+8),chipY=Math.max(T+4,Math.min(H-B-34,markerY-32));
+  var markerY=py(pdf(Math.max(.03,x0),df)),chipX=Math.min(W-103,px(x0)+8),chipY=Math.max(T+4,Math.min(H-B-34,markerY-32));
   svg+='<circle cx="'+px(x0)+'" cy="'+markerY+'" r="5" fill="#1689e8" stroke="white" stroke-width="2"/>'+
-    '<rect x="'+chipX+'" y="'+chipY+'" width="70" height="26" rx="13" fill="#1689e8"/>'+
-    '<text x="'+(chipX+35)+'" y="'+(chipY+18)+'" text-anchor="middle" fill="white" font-size="14" font-weight="bold">χ² = '+x0.toFixed(1)+'</text>';
+    '<rect x="'+chipX+'" y="'+chipY+'" width="88" height="26" rx="13" fill="#1689e8"/>'+
+    '<text x="'+(chipX+44)+'" y="'+(chipY+18)+'" text-anchor="middle" fill="white" font-size="14" font-weight="bold">χ² = '+x0.toFixed(3)+'</text>';
   svg+='<path d="M'+L+' '+T+'V'+(H-B)+'H'+(W-R)+'" fill="none" stroke="#777e86" stroke-width="2"/>';
   svg+='<text x="'+L+'" y="20" font-size="16" font-weight="bold">Density</text><text x="'+(W/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="18" font-weight="bold">χ²</text></svg>';
   el.querySelector('.chi-dist-chart').innerHTML='<div class="chi-dist-legend">'+[1,2,3,5,10,20].map(function(k){return '<span class="'+(k===df?'selected':'')+'"><i style="background:'+colors[k]+'"></i>df '+k+'</span>'}).join('')+'<span><i style="background:#88bdff"></i>Selected</span></div>'+svg;
   el.querySelector('.chi-dist-df').textContent=df;el.querySelector('.chi-dist-x').textContent=x0.toFixed(3);
-  var prob=el.querySelector('.chi-dist-prob'),tex='P\\!\\left(\\chi^2_{'+df+'}\\ge '+x0.toFixed(2)+'\\right)\\approx '+_chi2SF(x0,df).toFixed(4);
+  var prob=el.querySelector('.chi-dist-prob'),tex='P\\!\\left(\\chi^2_{'+df+'}\\ge '+x0.toFixed(3)+'\\right)\\approx '+_chi2SF(x0,df).toFixed(4);
   if (typeof katex !== 'undefined') katex.render(tex,prob,{throwOnError:false});
-  else prob.innerHTML='P(χ<sup>2</sup><sub>'+df+'</sub> ≥ '+x0.toFixed(2)+') ≈ '+_chi2SF(x0,df).toFixed(4);
+  else prob.innerHTML='P(χ<sup>2</sup><sub>'+df+'</sub> ≥ '+x0.toFixed(3)+') ≈ '+_chi2SF(x0,df).toFixed(4);
 }
 // Fixed-margin 2×2 table and exact block permutation, embedded as declarative JSON.
 function _mnemoStatHtml(body) {

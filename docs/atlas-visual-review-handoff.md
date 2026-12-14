@@ -6,12 +6,16 @@
 
 设计目标：浅色雾白与靛蓝，深色石墨与琥珀；知识树结合概念概览（A+C），树为主、图为辅；清楚区分本文引用其他文章（出向）与其他文章引用本文（入向），跨类关系不能被误读为树的父子关系。
 
-- 总计 74 篇；顺序以 `web/knowledge/data/editorial-progress.json` 的 records 为准，编号从 1 开始；不要按文件名、标题、ID 或侧栏排序猜测。
-- 上轮记录：1–21 篇浅色正文及已有交互截图已验收；这是前一会话的报告，不是本次独立复验的证据。
-- 第22篇「组内相关、GEE 与聚类稳健夹心协方差」，ID `1794931530735.7874`：旧图编号 7.1–7.3 与正文不符，另有不必要的横向滚动条。提交 `87da77188fe0725e0254a976b3d7198fb8dd83bf` 已把第6节旧静态图换为原生 knowledge_chain，JSON 已校验，但仍需实际渲染复验。检查新图是否完整保留原图统计含义，是否有截断或不必要滚动条；若有则继续修复。
-- 第23篇默认态曾被检查，交互态尚未完成；第24–74篇新版视觉验收未完成。
-- 深色逐篇复验未完成，不要把浅色验收当成双主题验收。可优先完成22–74浅色，再批量检查全部74深色；共享样式变化须重新检查受影响的已验收页面。
-- 基线截图来自提交 `db122d155dbbecd765c3c495bca4f178ae8f334c`，CI run `49064827148`，正文 artifact `16656075225`，Atlas 整站 artifact `16655253304`。基线不包含第22篇修复。
+### 本轮验收结果
+
+截至本轮，74/74 篇均已完成浅色、深色桌面默认态与操作态的 AI 逐篇读图检查（非真人签字或全面统计学审稿）；长文使用分片截图逐段阅读。逐篇状态与依据见 `docs/atlas-visual-review-progress.json`。分批辅助记录在 `artifacts/review-01-10.json`、`artifacts/review-11-21.json`、`artifacts/review-74.json`；22–73 篇的详细记录保留于进度 JSON。
+
+本轮另在本地浏览器对1–21、74篇的动态控件执行 DOM input/click 事件并核对反馈，不声称物理鼠标拖动；运行记录见 `artifacts/manual-live-checks.json`。第5、10、17、18篇是静态知识链，第21篇是静态双路线图，不含动态控件。22–73篇既有的逐篇人工检查依据保留在进度表。
+
+浅、深主题 `knowledge_render.py` 自动渲染报告均为 74/74 passed；`browser_smoke.py --http` 的 M1–M10、树/图谱/文档内交叉引用导航、知识库更新回归均已通过。报告用于佐证加载和交互边界，不替代逐篇人工检查。
+
+未发现需要本轮代码修复的视觉问题。此记录是本地验收结果；尚未提交验收记录。
+
 
 ## 2. 本地运行（在仓库根目录）
 
@@ -30,7 +34,7 @@ python tests/knowledge_render.py --ids 1794931530735.7874
 
 Linux 缺少依赖时运行 `python -m playwright install-deps chromium`；确保系统有中文字体（CI 使用 fonts-noto-cjk）。不要在有未提交修改时盲目切换分支或覆盖用户工作。
 
-真实脚本 `tests/knowledge_render.py` 自启本地 HTTP 服务，1440×1000 Chromium，调用 selectKnowledge(id)，等待图片完成解码、SVG 和公式渲染，输出 `artifacts/knowledge/<id>.png`（正文默认态）、`<id>-interacted.png`（操作后）、`report.json`（自动化结果）。失败时可能有 -failed.png。脚本当前只测试默认主题，并只操作每个组件第一个滑块及特定选项卡，不能代替完整交互测试。
+`tests/knowledge_render.py` 自启本地 HTTP 服务，1440×1000 Chromium，调用 selectKnowledge(id)，等待图片完成解码、SVG 和公式渲染；现支持 `--theme light|dark` 和 `--chromium <path>`，按主题将截图与 report.json 隔离保存。自动检查 KaTeX、图片、SVG、页面溢出、所有滑块最小/中间/最大/原始状态，并确认主题切换持久；390px 下单独检查横向溢出与滑块可见性，截图和判断以1440px桌面页面为主。交互 screenshot 位于 slider boundary 检查前，状态读数在 report 中保存。
 
 全量：`python tests/knowledge_render.py --all`。增量：`python tests/knowledge_render.py --base <修复前SHA>`，共享代码变化会触发全量。指定多篇：`python tests/knowledge_render.py --ids ID1 ID2 ...`。以下命令输出剩余浅色待审编号与 ID：
 

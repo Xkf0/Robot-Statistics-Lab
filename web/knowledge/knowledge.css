@@ -1,20 +1,6 @@
 /* Robot Statistics Lab - knowledge library chrome around the Mnemosyne renderer. */
-.knowledge-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
-.knowledge-list{position:sticky;top:90px;max-height:calc(100vh - 110px);display:flex;flex-direction:column;padding:14px}
-.knowledge-search input{margin:0}
-.knowledge-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin:9px 2px 4px}
-.text-button{background:transparent;border:0;color:var(--accent);font-size:12px;font-weight:600;padding:2px 4px}
-.text-button:hover{text-decoration:underline;filter:none}
-.knowledge-items{overflow:auto;margin:0 -4px;padding:0 4px}
-.knowledge-item{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:1px solid transparent;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:500;line-height:1.45}
-.knowledge-item:hover{background:#f1f7f5;filter:none}
-.knowledge-item.active{background:#e5f3ef;color:#056b64;border-color:#c7e5db;font-weight:700}
-.knowledge-item span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.knowledge-item small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:3px}
-.knowledge-reader{min-width:0}
 .knowledge-article{min-height:240px}
 .knowledge-article .mnemo-record{margin:0}
-.knowledge-empty{padding:10px 8px}
 /* The site's global paragraph color is muted; keep the article at the Mnemosyne preview colors. */
 .knowledge-article .mnemo-record{color:#1f2937}
 .knowledge-article .mnemo-record p,
@@ -29,10 +15,6 @@
 .knowledge-article .mnemo-record .latex-doc h2,
 .knowledge-article .mnemo-record .latex-doc h3,
 .knowledge-article .mnemo-record .latex-doc h4{color:#1f2937}
-@media(max-width:1000px){.knowledge-layout{grid-template-columns:250px minmax(0,1fr)}}
-@media(max-width:800px){.knowledge-layout{grid-template-columns:1fr}.knowledge-list{position:static;max-height:320px}}
-
-.knowledge-layout{grid-template-columns:minmax(290px,360px) minmax(0,1fr)}.knowledge-list .actions{margin:5px 0;gap:5px;flex-wrap:wrap}.knowledge-list .actions button{font-size:12px;padding:7px 9px}.knowledge-items details{margin:5px 0;padding-left:10px;border-left:1px solid #d3e3dd}.knowledge-items summary{cursor:pointer;font-weight:650;padding:8px 4px;color:var(--ink);font-size:13px;line-height:1.5}.knowledge-items .knowledge-item{padding-left:13px;font-size:12px}.knowledge-items small{display:block;color:var(--muted);padding:5px}.knowledge-path{margin-bottom:12px;font-size:13px;line-height:1.7}.knowledge-path .chips{margin-top:6px}.knowledge-items h3{font-size:14px}@media(max-width:800px){.knowledge-layout{grid-template-columns:1fr}.knowledge-list{max-height:440px}}
 
 .mnemo-record a.knowledge-ref{color:#087c72;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;font-weight:600;cursor:pointer}.mnemo-record a.knowledge-ref:hover{background:#e0f2ed;text-decoration-style:solid}.knowledge-backlinks{margin-top:16px}.knowledge-backlinks h3{font-size:14px;margin-top:0}
 

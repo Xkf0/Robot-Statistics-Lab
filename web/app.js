@@ -1,16 +1,49 @@
 const $=s=>document.getElementById(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 window.MNEMO_IMG_BASE='knowledge/images/';
-let knowledgeState={records:null,selected:null,scope:null},knowledgePromise=null;
-let current=1,activeView='home',revision=0,last=null,saved={},graphState={scale:1,x:0,y:0,collapsed:new Set(),cross:false,query:''};
+const knowledgeState={records:null,selected:null,scope:null,chapter:0,query:''};
+let knowledgePromise=null;
+let current=1,activeView='home',revision=0,last=null,saved={};
+const graphState={scale:1,collapsed:new Set(),query:'',relationMode:'tree',methodMode:'none'};
 const nodeMap=Object.fromEntries(nodes.map(n=>[n[0],n]));const groupMap=Object.fromEntries(groups);const labelMap={a:'A 成功次数',n:'A 总回合数',b:'B 成功次数',t:'B 总回合数',both:'共同成功',aonly:'仅 A 成功',bonly:'仅 B 成功',neither:'共同失败',blocks:'各块成功总数（逗号分隔）',columns:'各位置成功总数（逗号分隔）',reps:'模拟次数',seed:'随机数种子',target:'预先指定的种子 ID（可留空）'};
-function view(v){activeView=v;document.body.dataset.view=v;for(const id of ['home','work','guide','map','library'])$(id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='map'){drawGraph();loadKnowledgeData().then(()=>{if(activeView==='map')drawGraph()}).catch(()=>{})}if(v==='library')renderLibrary()}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.view==='library'){knowledgeState.scope=null;knowledgeState.selected=null}view(b.dataset.view)});
+function view(v,restoring=false){
+ if(!restoring&&v!==activeView){
+  savePosition();
+  history.pushState({view:v},'');
+ }
+ activeView=v;
+ window.scrollTo(0,0);
+ $('menuToggle').setAttribute('aria-expanded','false');
+ document.body.dataset.view=v;
+ for(const id of ['home','work','guide','map','library'])$(id).hidden=id!==v;
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+ if(v==='map')drawGraph();
+ if(v==='library')return renderLibrary();
+}
+$('menuToggle').onclick=()=>{
+ const b=$('menuToggle');
+ b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));
+};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ if(b.dataset.view==='library')openKnowledge(null);
+ else view(b.dataset.view);
+});
 function selectMethod(id){current=id;view('work');render();window.scrollTo(0,0)}
 function makeButton(text,handler,cls='chip'){let b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=handler;return b}
 function renderMenu(){const holder=$('menu');holder.innerHTML='';for(const cat of [...new Set(methods.map(m=>m[2]))]){let div=document.createElement('div');div.className='group-label';div.textContent=cat;holder.append(div);methods.forEach((m,i)=>{if(m[2]!==cat)return;let b=makeButton('',()=>selectMethod(i+1),'method'+(current===i+1?' active':''));b.innerHTML=`<span>M${String(i+1).padStart(2,'0')}</span>${esc(m[0])}`;holder.append(b)})}}
 function field(k,v){if(k==='rows'){let header=current===8?'种子,预算,成功,总数':current===4||current===5?'区块ID,示范数,成功,总数':current===6?'成功,总数 或 预算,成功,总数':'成功,总数';return `<label class="full">实验数据 · ${header}<textarea name="rows" spellcheck="false" aria-label="实验数据">${esc(v)}</textarea><span class="hint">每行一组，使用逗号分隔；可从表格复制制表符分隔数据。</span></label>`}return `<label class="${typeof v==='string'?'full':''}">${labelMap[k]||k}<input name="${k}" type="${typeof v==='number'?'number':'text'}" ${typeof v==='number'?'step="1" required':''} value="${esc(v)}"></label>`}
-function render(){renderMenu();const m=methods[current-1];const data=saved[current]||{...m[6],confidence:95};$('work').innerHTML=`<div class="hero atlas-method-hero"><div class="tag">METHOD ${String(current).padStart(2,'0')} / ${m[2]}</div><h1>${esc(m[0])}</h1><p class="question">${esc(m[1])}</p></div><div class="atlas-method-context"><span>适用条件</span><strong>${esc(m[3])}</strong></div><div class="columns atlas-work-columns"><div class="panel atlas-input-panel"><div class="tag">01 / EXPERIMENT</div><h2>实验数据</h2><form id="experiment"><div class="formgrid">${Object.entries(data).filter(([k])=>k!=='confidence').map(([k,v])=>field(k,v)).join('')}${[1,3,4,5,9].includes(current)?`<label>置信水平<select name="confidence">${[90,95,99].map(x=>`<option ${x==data.confidence?'selected':''}>${x}</option>`).join('')}</select></label>`:''}</div><div class="actions"><button type="submit">计算分析</button><button type="button" id="reset" class="secondary">恢复示例</button></div><p class="hint">${esc(m[3])}</p>${current===5?'<p class="hint">同一区块 ID 的行将合并得分；不同 ID 被视为独立聚类。</p>':''}</form></div><div class="panel atlas-result-panel"><div class="tag">02 / INFERENCE</div><div class="actions" style="margin:0 0 14px;justify-content:space-between"><h2 style="margin:0">分析结果</h2><button id="download" class="secondary" disabled>导出 JSON</button></div><div id="result" aria-live="polite"><p>正在计算示例数据…</p></div><div id="charts" class="charts atlas-result-charts"></div></div></div><div class="panel knowledge"><div class="tag">03 / MATHEMATICAL FOUNDATION</div><h2>从工具走向数学原理</h2><div class="formula math-display" id="methodFormula">${esc(m[4])}</div><div class="chips" id="links"></div><div id="reasonRoutes" class="routes"></div><p><button type="button" class="secondary" data-knowledge-method="${current}">沿知识树阅读原始文档</button></p></div>`;
-const f=$('experiment');const inputPanel=f.closest('.atlas-input-panel');if(inputPanel){const hint=document.createElement('div');hint.className='atlas-input-path';hint.innerHTML='<div class="tag">MATHEMATICAL PATH</div><h3>本方法的知识路径</h3>';for(const [title] of methodRoutes[current-1]){const p=document.createElement('p');p.textContent=title;hint.append(p)}hint.append(makeButton('阅读相关数学知识 →',()=>openKnowledge({method:current}),'secondary'));inputPanel.append(hint)}f.onsubmit=e=>{e.preventDefault();calculate()};$('reset').onclick=()=>{delete saved[current];render()};$('download').onclick=()=>{if(!last)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(last,null,2)],{type:'application/json'}));a.download=`M${current}-analysis.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+function render(){renderMenu();const m=methods[current-1];const data=saved[current]||{...m[6],confidence:95};$('work').innerHTML=`
+  <div class="hero atlas-method-hero"><div class="tag">METHOD ${String(current).padStart(2,'0')} / ${m[2]}</div><h1>${esc(m[0])}</h1><p class="question">${esc(m[1])}</p></div>
+  <div class="columns atlas-work-columns">
+  <div class="panel atlas-input-panel"><h2>实验数据</h2><p class="hint">适用条件：${esc(m[3])}</p>
+  <form id="experiment">
+  <div class="formgrid">${Object.entries(data).filter(([k])=>k!=='confidence').map(([k,v])=>field(k,v)).join('')}${[1,3,4,5,9].includes(current)?`<label class="full">置信水平<select name="confidence">${[90,95,99].map(x=>`<option value="${x}" ${x==data.confidence?'selected':''}>${x}%</option>`).join('')}</select></label>`:''}</div>
+  <div class="actions"><button type="submit">计算分析</button><button type="button" id="reset" class="secondary">恢复示例</button></div>${current===5?'<p class="hint">同一区块 ID 的行将合并得分；不同 ID 被视为独立聚类。</p>':''}</form></div>
+  <div class="panel atlas-result-panel">
+  <div class="actions" style="margin:0 0 14px;justify-content:space-between"><h2 style="margin:0">分析结果</h2><button id="download" class="secondary" disabled>导出 JSON</button></div><div id="result" aria-live="polite"><p>正在计算示例数据…</p></div><div id="charts" class="charts atlas-result-charts"></div></div></div>
+  <div class="panel knowledge"><div class="panel-head"><h2>数学原理</h2><button type="button" class="secondary" data-knowledge-method="${current}">了解计算原理 →</button></div><div class="formula math-display" id="methodFormula">${esc(m[4])}</div>
+  <details><summary>相关概念与推导路径</summary><div class="chips" id="links"></div><div id="reasonRoutes" class="routes"></div></details></div>`;
+const f=$('experiment');
+f.onsubmit=e=>{e.preventDefault();calculate()};$('reset').onclick=()=>{delete saved[current];render()};$('download').onclick=()=>{if(!last)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(last,null,2)],{type:'application/json'}));a.download=`M${current}-analysis.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 for(const id of methodLinks(current))if(nodeMap[id])$('links').append(makeButton(nodeMap[id][1],()=>showNode(id)));
 renderRoutes();addInteraction();renderFormula();let timer;f.addEventListener('input',()=>{if(current===10)return;clearTimeout(timer);timer=setTimeout(()=>{if(f.isConnected&&f.checkValidity())calculate()},350)});calculate()}
 function methodLinks(id){return [...new Set([...methods[id-1][5].split(','),...methodRoutes[id-1].flatMap(r=>r[1].split(','))])]}
@@ -20,40 +53,337 @@ function chart(c){const W=600,H=260,L=66,R=20,T=18,B=49;let a=[];const add=s=>a.
 if(c.type==='ci'){const [min,max]=c.domain,X=x=>L+(W-L-R)*(x-min)/(max-min);const rowH=52;let h=70+c.labels.length*rowH;for(let i=0;i<=4;i++){const v=min+(max-min)*i/4;add(line(X(v),10,X(v),h-35));add(text(X(v),h-13,nice(v)))}if(min<0&&max>0)add(line(X(0),10,X(0),h-35,'#c76728','dash'));c.labels.forEach((l,i)=>{const y=30+i*rowH;add(text(L-8,y+4,l,'end'));add(`<line x1="${X(c.intervals[i][0])}" y1="${y}" x2="${X(c.intervals[i][1])}" y2="${y}" stroke="#1b9e87" stroke-width="7" stroke-linecap="round"><title>${esc(c.intervals[i].map(nice).join(' ~ '))}</title></line><circle cx="${X(c.points[i])}" cy="${y}" r="6" fill="#135c59"><title>${nice(c.points[i])}</title></circle>`)});return `<svg role="img" aria-label="${esc(c.title)}" viewBox="0 0 ${W} ${h}">${a.join('')}</svg>`}
 let vals=c.type==='bars'?c.values:c.y;let ymin=c.domain?.[0]??Math.min(0,...vals),ymax=c.domain?.[1]??Math.max(0,...vals,c.threshold??0);if(ymax===ymin)ymax=ymin+1;const Y=y=>T+(H-T-B)*(ymax-y)/(ymax-ymin);for(let i=0;i<=4;i++){const v=ymin+(ymax-ymin)*i/4;add(line(L,Y(v),W-R,Y(v)));add(text(L-7,Y(v)+4,nice(v),'end'))}if(c.threshold!==undefined)add(line(L,Y(c.threshold),W-R,Y(c.threshold),'#c76728','dash'));
 if(c.type==='bars'){const step=(W-L-R)/c.values.length;c.values.forEach((v,i)=>{const x=L+i*step+step*.12,w=step*.76;add(`<rect x="${x}" y="${Math.min(Y(v),Y(0))}" width="${w}" height="${Math.abs(Y(v)-Y(0))}" rx="${Math.min(3,w/4)}" fill="#279b8e"><title>${esc(c.labels[i])}: ${nice(v)}</title></rect>`);if(c.tail&&c.tail[i]>0)add(`<rect x="${x}" y="${Y(c.tail[i])}" width="${w}" height="${Y(0)-Y(c.tail[i])}" fill="#d68142"><title>尾部概率 ${nice(c.tail[i])}</title></rect>`);if(i%Math.max(1,Math.ceil(c.values.length/9))===0)add(text(x+w/2,H-25,c.labels[i]))})}else{const xmin=Math.min(...c.x),xmax=Math.max(...c.x),X=x=>L+(W-L-R)*(x-xmin)/(xmax-xmin||1);add(`<polyline points="${c.x.map((x,i)=>`${X(x)},${Y(c.y[i])}`).join(' ')}" fill="none" stroke="#087d76" stroke-width="3"/>`);if(c.scatter)c.scatter.x.forEach((x,i)=>add(`<circle cx="${X(x)}" cy="${Y(c.scatter.y[i])}" r="5" fill="#d68142" stroke="white"><title>观测 ${nice(c.scatter.y[i])}</title></circle>`));for(let i=0;i<=4;i++){const x=xmin+(xmax-xmin)*i/4;add(text(X(x),H-26,nice(x)))}if(c.xLabel)add(text((L+W-R)/2,H-6,c.xLabel))}return `<svg role="img" aria-label="${esc(c.title)}" viewBox="0 0 ${W} ${H}">${a.join('')}</svg>`}
-function showNode(id){const n=nodeMap[id];if(!n)return;const related=new Set(n[5].split(','));nodes.forEach(x=>{if(x[5].split(',').includes(id))related.add(x[0])});const used=methods.map((m,i)=>methodLinks(i+1).includes(id)?i+1:0).filter(Boolean);$('detailBody').innerHTML=`<div class="tag">${esc(groupMap[n[2]])} / 知识节点</div><h1>${esc(n[1])}</h1><p class="question">${esc(n[3])}</p><div class="formula">${esc(n[4])}</div><h2>相关概念（无方向）</h2><div id="nodeLinks" class="relation-list"></div><h2 style="margin-top:18px">应用工具</h2><div id="nodeTools" class="chips"></div><p><button type="button" class="secondary" data-knowledge-node="${esc(id)}">打开此节点的原始文档</button></p>`;for(const r of related)if(nodeMap[r]){const row=document.createElement('div');row.className='relation-row';row.append(makeButton(nodeMap[r][1],()=>showNode(r)));const lab=document.createElement('span');lab.textContent=relationTypes[[id,r].sort().join('|')]||relationTypes[[id,r].sort().reverse().join('|')]||'相关理论 / 共同结构';row.append(lab);$('nodeLinks').append(row)}for(const i of used)$('nodeTools').append(makeButton(`M${i} ${methods[i-1][0]}`,()=>{$('detail').close();selectMethod(i)}));const btn=makeButton('在全局图谱展开 / 收起原文叶节点',()=>{$('detail').close();graphState.docs??=new Set();graphState.docs.has(id)?graphState.docs.delete(id):graphState.docs.add(id);graphState.collapsed.delete(n[2]);view('map');loadKnowledgeData().then(()=>drawGraph()).catch(()=>{})},'secondary');$('detailBody').append(btn);if(!$('detail').open)$('detail').showModal()}
-function renderGuide(){$('guide').innerHTML='<div class="hero"><div class="tag">DECISION TREE</div><h1>先确定实验问题，再选工具</h1><p>区分独立、配对、聚类与位置可交换性。显著性检验与效应区间可以联合报告。</p></div><div class="panel" id="guided" style="margin-bottom:16px"></div><div class="guide-grid" id="guideGrid"></div>';const categories=[['单个模型的成功率',[1]],['独立两组：差异及幅度',[2,3]],['配对：同一个测试位置',[9]],['趋势：数据规模变化',[4,5]],['稳定性：区块或种子',[6,7,8]],['位置：保留区块难度',[10]]];for(const [name,ids] of categories){let div=document.createElement('div');div.className='panel';div.innerHTML=`<h2>${esc(name)}</h2>`;for(const i of ids){const b=makeButton('',()=>selectMethod(i),'guide-item');b.innerHTML=`M${i} · ${esc(methods[i-1][0])}<small>${esc(methods[i-1][1])}</small>`;div.append(b)}$('guideGrid').append(div)}guideStep('root')}
-const choices={root:['你当前想回答哪类实验问题？',[['估计单模型成功率','one'],['比较两种模型或实验条件','compare'],['研究示范数与性能趋势','trend'],['研究种子、区块或摆放差异','stable']]],one:['单组成功率',[['计算 Wilson 置信区间',1]]],compare:['两个实验结果是否逐位置一一配对？',[['是，保留配对关系','pair'],['否，独立样本','indep'],['存在相关区块，不能视为独立','cluster']]],pair:['配对实验',[['McNemar 与配对差值',9]]],indep:['独立两组，你希望得到什么？',[['检验是否存在差异',2],['估计差值及其区间',3]]],cluster:['先确认均值模型与独立聚类单位',[['聚类趋势估计 / GEE',5],['同位置配对且对之间独立',9]]],trend:['回合是否可视为相互独立？',[['是：分组二项独立基准',4],['否：按区块聚类',5]]],stable:['实验结构和研究问题？',[['单预算区块波动是否超出二项基准',6],['单预算多种子是否共享成功率',7],['控制预算后是否有持续种子偏移',8],['固定区块难度后位置是否有影响',10]]]};
-let guideHistory=[];function guideStep(id){const [q,opts]=choices[id];const panel=$('guided');panel.innerHTML='<div class="tag">INTERACTIVE DECISION GUIDE</div><h2>'+esc(q)+'</h2><div class="chips" id="guideOptions"></div>';for(const [t,next] of opts)$('guideOptions').append(makeButton(t,()=>{if(typeof next==='number')selectMethod(next);else{guideHistory.push(id);guideStep(next)}},'secondary'));if(id!=='root'){const row=document.createElement('div');row.className='actions';row.append(makeButton('返回上一步',()=>guideStep(guideHistory.pop()||'root'),'chip'));row.append(makeButton('重新选择',()=>{guideHistory=[];guideStep('root')},'chip'));panel.append(row)}}
-function renderMap(){ $('map').innerHTML=`<div class="hero"><div class="tag">KNOWLEDGE ATLAS</div><h1>数学知识全局索引</h1><p>${nodes.length} 个知识节点 · 10 个统计方法 · 6 个数学分支。点击节点查看详情，滚轮缩放、拖动画布。</p></div><div class="panel"><div class="toolbar"><input id="graphSearch" placeholder="搜索节点，例：Fisher" aria-label="搜索知识节点"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="fit" class="secondary">重置视野</button><button id="overview" class="secondary">全图概览</button><label class="atlas-graph-filter">概念关联<select id="graphRelations"><option value="tree">仅归属结构</option><option value="local">当前概念邻域</option><option value="all">全部概念关联</option></select></label><button id="toggleCross" class="secondary" hidden>显示交叉边</button><label class="atlas-graph-filter">方法索引<select id="graphMethods"><option value="none">隐藏方法连线</option><option value="local">当前概念相关方法</option><option value="all">全部方法连线</option></select></label><button id="toggleRefs" class="secondary">文章引用图</button><button id="collapse" class="secondary">全部折叠</button><button id="expand" class="secondary">全部展开</button></div><div class="graph-box" id="graphBox"><svg id="graphSvg" xmlns="http://www.w3.org/2000/svg"><g id="viewport"></g></svg></div><p class="hint">默认仅展示归属结构。可开启当前概念邻域或全部关联；点击概念选择邻域。虚线表示无方向关联，不代表逻辑蕴涵。</p></div><div id="tree" class="tree-grid"></div>`;$('graphSearch').oninput=e=>{graphState.query=e.target.value.toLowerCase();if(graphState.query)for(const n of nodes)if(n[1].toLowerCase().includes(graphState.query)||n[0].includes(graphState.query))graphState.collapsed.delete(n[2]);drawGraph();if(graphState.query&&!graphState.articleMode){const target=nodes.find(n=>n[1].toLowerCase().includes(graphState.query)||n[0].includes(graphState.query));const el=target&&$('viewport').querySelector('[data-id="'+target[0]+'"] rect');if(el){graphState.scale=1;graphState.x=0;graphState.y=200-Number(el.getAttribute('y'));transform()}}};$('zoomIn').onclick=()=>zoom(1.2);$('zoomOut').onclick=()=>zoom(1/1.2);$('fit').onclick=()=>{$('graphBox').classList.remove('atlas-fit-all');graphState.scale=1;graphState.x=0;graphState.y=0;drawGraph()};$('overview').onclick=()=>{graphState.scale=1;graphState.x=0;graphState.y=0;$('graphSvg').setAttribute('viewBox','0 0 '+graphState.contentWidth+' '+graphState.contentHeight);$('graphBox').classList.add('atlas-fit-all');transform()};$('toggleRefs').onclick=()=>{graphState.articleMode=!graphState.articleMode; $('toggleRefs').textContent=graphState.articleMode?'返回概念图':'文章引用图';drawGraph()};$('graphRelations').onchange=e=>{graphState.cross=e.target.value!=='tree';graphState.relationMode=e.target.value;drawGraph()};$('graphMethods').onchange=e=>{graphState.methodMode=e.target.value;drawGraph()};$('toggleCross').onclick=()=>{graphState.cross=!graphState.cross;$('toggleCross').textContent=graphState.cross?'隐藏交叉边':'显示交叉边';drawGraph()};$('collapse').onclick=()=>{graphState.collapsed=new Set(groups.map(g=>g[0]));drawGraph()};$('expand').onclick=()=>{graphState.collapsed.clear();drawGraph()};const box=$('graphBox');let drag=null;box.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.12:1/1.12,e.offsetX,e.offsetY)};box.onpointerdown=e=>{if(e.target.closest('g.node'))return;drag={x:e.clientX,y:e.clientY,ox:graphState.x,oy:graphState.y};box.setPointerCapture(e.pointerId)};box.onpointermove=e=>{if(!drag)return;const matrix=$('graphSvg').getScreenCTM(),scale=1/matrix.a;graphState.x=drag.ox+(e.clientX-drag.x)*scale;graphState.y=drag.oy+(e.clientY-drag.y)*scale;transform()};box.onpointerup=box.onpointercancel=()=>drag=null;drawGraph()}
-function transform(){const g=$('viewport');if(g)g.setAttribute('transform',`translate(${graphState.x} ${graphState.y}) scale(${graphState.scale})`)}
-function zoom(f,x,y){const prev=graphState.scale,next=Math.max(.15,Math.min(5,prev*f));if(x!==undefined&&y!==undefined){const a=$('graphSvg').getScreenCTM().a;const px=x/a,py=y/a;graphState.x=px-(px-graphState.x)*next/prev;graphState.y=py-(py-graphState.y)*next/prev}graphState.scale=next;transform()}
-function drawGraph(){
- if(!$('viewport'))return;$('graphBox').classList.remove('atlas-fit-all');if(graphState.articleMode){drawArticleGraph();return}
- const q=graphState.query,pos={},items=[],edges=[],frames=[];const add=t=>{pos[t.id]=t;items.push(t);return t};const matches=(label,id)=>!q||label.toLowerCase().includes(q)||id.includes(q);
- const W=1440,colW=448,gap=24,margin=24;const columnY=[82,82,82];
- add({id:'root',x:520,y:15,w:400,h:44,label:'机器人实验统计 · 数学知识全景',type:'root'});
- for(const [id,title] of groups){
-   const i=columnY.indexOf(Math.min(...columnY)),y=columnY[i];const x=margin+i*(colW+gap),subset=nodes.filter(n=>n[2]===id),closed=graphState.collapsed.has(id);let ny=y+57;
-   add({id,x:x+10,y:y+8,w:colW-20,h:38,label:(closed?'＋ ':'− ')+title,type:'group'});
-   if(!closed)for(const n of subset){const docs=recordsForNode(n[0],false);add({id:n[0],x:x+22,y:ny,w:colW-44,h:34,label:n[1]+(docs.length?' · '+docs.length:''),type:'knowledge',match:matches(n[1],n[0])});ny+=40;if(graphState.docs?.has(n[0]))for(const r of docs){const rid='doc:'+String(r.id);add({id:rid,x:x+44,y:ny,w:colW-66,h:32,label:shortLabel(r,25),type:'document',match:matches(knowledgeLabel(r),rid)});edges.push([n[0],rid,'ownership']);ny+=38}}
-   const h=Math.max(58,ny-y+8);frames.push({x,y,w:colW,h});columnY[i]=y+h+gap;
+async function showNode(id){
+ const n=nodeMap[id];
+ if(!n)return;
+ const dialog=$('detail'),body=$('detailBody');
+ body.innerHTML=`<div class="node-sheet">
+  <div class="tag">${esc(groupMap[n[2]])}</div>
+  <h1 id="conceptTitle">${esc(n[1])}</h1>
+  <div id="nodeReadings"><p role="status">正在加载文章…</p></div>
+  <details class="node-extra"><summary>公式、关联概念与实验方法</summary>
+   <div class="formula">${esc(n[4])}</div>
+   <div id="nodeLinks" class="relation-list"></div>
+   <div id="nodeTools" class="chips"></div>
+  </details>
+ </div>`;
+ const list=$('nodeReadings');
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+ const related=new Set(n[5].split(','));
+ for(const other of nodes)if(other[5].split(',').includes(id))related.add(other[0]);
+ for(const key of related){
+  if(!nodeMap[key])continue;
+  const row=document.createElement('div');row.className='relation-row';
+  const label=nodeMap[key][1];
+  row.append(makeButton(label,()=>showNode(key)));
+  const relation=relationTypes[[id,key].sort().join('|')]||relationTypes[[id,key].sort().reverse().join('|')];
+  if(relation&&relation!==label){
+   const explanation=document.createElement('span');explanation.textContent=relation;row.append(explanation);
+  }
+  $('nodeLinks').append(row);
  }
- const methodY=Math.max(...columnY)+22;methods.forEach((m,i)=>{const id='m'+(i+1),x=margin+(i%3)*(colW+gap),my=methodY+Math.floor(i/3)*50;add({id,x,y:my,w:colW,h:40,label:'M'+(i+1)+' · '+m[0],type:'method',match:matches(m[0],id)});for(const n of methodLinks(i+1))if(pos[n]&&(graphState.methodMode==='all'||(graphState.methodMode==='local'&&n===graphState.conceptFocus)))edges.push([n,id,'method'])});
- if(graphState.cross){const seen=new Set();for(const n of nodes)for(const r of n[5].split(',')){const key=[n[0],r].sort().join('|');if(pos[n[0]]&&pos[r]&&!seen.has(key)&&(graphState.relationMode!=='local'||[n[0],r].includes(graphState.conceptFocus))){seen.add(key);edges.push([n[0],r,'cross'])}}}
- const H=methodY+208;graphState.contentHeight=H;graphState.contentWidth=W;const vh=Math.min(H,W*$('graphBox').clientHeight/Math.max(1,$('graphBox').clientWidth));graphState.viewHeight=vh;$('graphSvg').setAttribute('viewBox','0 0 '+W+' '+vh);$('graphSvg').setAttribute('preserveAspectRatio','xMidYMin meet');
- const frameSvg=frames.map(f=>'<rect x="'+f.x+'" y="'+f.y+'" width="'+f.w+'" height="'+f.h+'" rx="12" fill="var(--surface)" stroke="var(--border)"/>').join('');
- const edgeSvg=edges.map(([a,b,t])=>{const A=pos[a],B=pos[b],x=A.x+A.w/2,Y=A.y+A.h/2,x2=B.x+B.w/2,y2=B.y+B.h/2;return '<path d="M'+x+' '+Y+' C'+x+' '+((Y+y2)/2)+' '+x2+' '+((Y+y2)/2)+' '+x2+' '+y2+'" stroke="'+(t==='method'?'var(--inc)':t==='cross'?'var(--out)':'var(--border)')+'" '+(t==='cross'?'stroke-dasharray="5 5"':'')+' opacity="'+(t==='ownership'?'.8':'.65')+'" fill="none"/>'}).join('');
- $('viewport').innerHTML=frameSvg+edgeSvg+'<text x="24" y="'+(methodY-12)+'" fill="var(--muted)" font-size="15">实验统计方法 · M1–M10</text>'+items.map(t=>{const chosen=t.id===graphState.conceptFocus||q&&t.match;const fill=t.type==='root'?'var(--accent)':t.type==='group'?'var(--raised)':'var(--surface)';return '<g class="node" data-id="'+esc(t.id)+'" role="button" tabindex="0" opacity="'+(t.match===false?.25:1)+'"><title>'+esc(t.label)+'</title><rect x="'+t.x+'" y="'+t.y+'" width="'+t.w+'" height="'+t.h+'" rx="6" fill="'+fill+'" stroke="'+(chosen?'var(--accent)':'var(--border)')+'" stroke-width="'+(chosen?2:1)+'"/><text x="'+(t.x+12)+'" y="'+(t.y+t.h/2+5)+'" font-size="'+(t.type==='root'?17:14)+'" fill="'+(t.type==='root'?'var(--on-accent)':'var(--ink)')+'">'+esc(t.label)+'</text></g>'}).join('');
- $('viewport').querySelectorAll('.node').forEach(el=>{const go=()=>{const id=el.dataset.id;if(id==='root')return;if(groupMap[id]){graphState.collapsed.has(id)?graphState.collapsed.delete(id):graphState.collapsed.add(id);drawGraph()}else if(/^m\d+$/.test(id))selectMethod(+id.slice(1));else if(id.startsWith('doc:'))openKnowledge({record:id.slice(4)});else{graphState.conceptFocus=id;drawGraph();showNode(id)}};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});transform();const tree=$('tree');tree.innerHTML='';for(const [id,title] of groups){const d=document.createElement('details');d.open=false;d.innerHTML='<summary>'+esc(title)+'</summary>';for(const n of nodes.filter(n=>n[2]===id))if(matches(n[1],n[0]))d.append(makeButton(n[1],()=>showNode(n[0])));tree.append(d)}
+ methods.forEach(([title],i)=>{
+  if(methodLinks(i+1).includes(id))$('nodeTools').append(makeButton(`M${i+1} ${title} →`,()=>{
+   dialog.close();selectMethod(i+1);
+  }));
+ });
+ try{await loadKnowledgeData()}catch(error){list.textContent='文章加载失败：'+error.message;return}
+ if(!list.isConnected||!dialog.open)return;
+ const primary=recordsForNode(id,false);
+ const relatedOnly=recordsForNode(id).filter(r=>knowledgeBindings[r.id].parent!==id);
+ const main=primary.length?primary:relatedOnly;
+ list.innerHTML=`<p class="node-intro">${esc(n[3])}</p>`;
+ if(!main.length){
+  list.insertAdjacentHTML('beforeend','<p class="hint">该概念暂无独立文章。</p>');
+  return;
+ }
+ function readingButton(record){
+  const button=makeButton('',()=>{
+   dialog.close();
+   openKnowledge({record:String(record.id)});
+  },'node-reading');
+  button.dataset.record=String(record.id);
+  button.innerHTML=`<span>${window.mnemoRenderInlineTitle(knowledgeLabel(record))}</span><b>阅读 →</b>`;
+  return button;
+ }
+ list.append(...main.map(readingButton));
+ if(dialog.contains(document.activeElement))list.querySelector('button').focus({preventScroll:true});
+ if(primary.length&&relatedOnly.length){
+  const more=document.createElement('details');
+  more.innerHTML=`<summary>其他提到这个概念的文章（${relatedOnly.length}）</summary>`;
+  more.append(...relatedOnly.map(readingButton));
+  list.append(more);
+ }
+}
+
+function renderGuide(){$('guide').innerHTML='<div class="hero"><div class="tag">Decision guide</div><h1>方法指南</h1><p>按你的实验条件选择，找到合适的统计方法。</p></div><div class="panel" id="guided"></div><details class="panel"><summary>按实验类型浏览全部方法</summary><div id="guideGrid"></div></details>';
+ const categories=[['单个模型的成功率',[1]],['独立两组：差异及幅度',[2,3]],['配对：同一个测试位置',[9]],['趋势：数据规模变化',[4,5]],['稳定性：区块或种子',[6,7,8]],['位置：保留区块难度',[10]]];for(const [name,ids] of categories){
+  const div=document.createElement('section');
+  div.innerHTML='<h3>'+esc(name)+'</h3>';
+  for(const i of ids)div.append(methodChoice(i));
+  $('guideGrid').append(div);
+ }
+ guideStep('root');
+}
+function methodChoice(i){
+ const b=makeButton('',()=>{
+  if($('detail').open)$('detail').close();
+  selectMethod(i);
+ },'guide-item');
+ b.innerHTML='M'+String(i).padStart(2,'0')+' · '+esc(methods[i-1][0])+'<small>'+esc(methods[i-1][1])+'</small>';
+ return b;
+}
+const choices={root:['你当前想回答哪类实验问题？',[['估计单模型成功率','one'],['比较两种模型或实验条件','compare'],['研究示范数与性能趋势','trend'],['研究种子、区块或摆放差异','stable']]],one:['单组成功率',[['计算 Wilson 置信区间',1]]],compare:['两个实验结果是否逐位置一一配对？',[['是，保留配对关系','pair'],['否，独立样本','indep'],['存在相关区块，不能视为独立','cluster']]],pair:['配对实验',[['McNemar 与配对差值',9]]],indep:['独立两组，你希望得到什么？',[['检验是否存在差异',2],['估计差值及其区间',3]]],cluster:['先确认均值模型与独立聚类单位',[['聚类趋势估计 / GEE',5],['同位置配对且对之间独立',9]]],trend:['回合是否可视为相互独立？',[['是：分组二项独立基准',4],['否：按区块聚类',5]]],stable:['实验结构和研究问题？',[['单预算区块波动是否超出二项基准',6],['单预算多种子是否共享成功率',7],['控制预算后是否有持续种子偏移',8],['固定区块难度后位置是否有影响',10]]]};
+let guideHistory=[];
+function guideStep(id){
+ const [q,options]=choices[id],panel=$('guided');
+ panel.innerHTML='<h2>'+esc(q)+'</h2><div id="guideOptions"></div>';
+ options.forEach(([label,next],i)=>{
+  const button=makeButton(label,()=>{
+   if(typeof next==='number')selectMethod(next);
+   else{guideHistory.push(id);guideStep(next)}
+  },'secondary');
+  button.setAttribute('aria-label',label);
+  if(id==='root')button.insertAdjacentHTML('afterbegin','<span class="artifact item-'+i+'" aria-hidden="true"></span>');
+  $('guideOptions').append(button);
+ });
+ if(id!=='root'){
+  const row=document.createElement('div');row.className='actions';
+  row.append(makeButton('返回上一步',()=>guideStep(guideHistory.pop()||'root')));
+  if(guideHistory.length>1)row.append(makeButton('重新选择',()=>{guideHistory=[];guideStep('root')}));
+  panel.append(row);
+ }
+}
+function renderMap(){
+ $('map').innerHTML=`
+  <div class="hero"><div class="tag">Knowledge atlas</div><h1>知识图谱</h1>
+   <p id="mapHint">点击概念选择文章，点击分支收起或展开。</p>
+  </div>
+  <section class="panel map-panel">
+   <div class="toolbar">
+    <input type="search" id="graphSearch" placeholder="搜索概念，如 Wilson" aria-label="搜索图谱">
+    <button id="toggleRefs" class="secondary">文章引用图</button>
+    <button id="mapOptions" class="secondary" aria-expanded="false" aria-controls="mapFilters">显示选项</button>
+    <div class="zoom-tools">
+     <button id="zoomOut" aria-label="缩小">−</button><button id="zoomIn" aria-label="放大">＋</button>
+     <button id="fit">重置视野</button><button id="overview">全图概览</button>
+    </div>
+   </div>
+   <div id="mapFilters" class="toolbar" hidden>
+    <label class="atlas-graph-filter">概念连线<select id="graphRelations"><option value="tree">只看分支</option><option value="local">选中概念的关联</option><option value="all">全部关联</option></select></label>
+    <label class="atlas-graph-filter">方法连线<select id="graphMethods"><option value="none">不显示</option><option value="local">选中概念的方法</option><option value="all">全部方法</option></select></label>
+    <button id="collapse" class="secondary">全部折叠</button><button id="expand" class="secondary">全部展开</button>
+    <span class="hint">虚线表示概念关联，不代表推导方向。</span>
+   </div>
+   <p id="mapStatus" role="status"></p>
+   <div class="graph-box" id="graphBox"><svg id="graphSvg" xmlns="http://www.w3.org/2000/svg" aria-label="知识图谱"><g id="viewport"></g></svg></div>
+  </section>`;
+ const box=$('graphBox');
+ $('graphSearch').oninput=e=>{
+  graphState.query=e.target.value.trim().toLowerCase();
+  if(!graphState.articleMode){
+   for(const [id,name,group] of nodes)if(graphState.query&&matchesGraph(id,name))graphState.collapsed.delete(group);
+  }
+  resetGraph();
+  const match=box.querySelector('.node.match');
+  if(match)match.scrollIntoView({block:'nearest',inline:'nearest'});
+ };
+ $('mapOptions').onclick=()=>{
+  $('mapFilters').hidden=!$('mapFilters').hidden;
+  $('mapOptions').setAttribute('aria-expanded',String(!$('mapFilters').hidden));
+ };
+ $('zoomIn').onclick=()=>zoom(1.2);
+ $('zoomOut').onclick=()=>zoom(1/1.2);
+ $('fit').onclick=()=>resetGraph();
+ $('overview').onclick=()=>resetGraph(true);
+ $('toggleRefs').onclick=()=>{
+  const refs=graphState.articleMode=!graphState.articleMode;
+  graphState.query=$('graphSearch').value='';
+  $('graphSearch').placeholder=refs?'搜索文章标题':'搜索概念，如 Wilson';
+  $('toggleRefs').textContent=refs?'返回概念图':'文章引用图';
+  $('mapHint').textContent=refs?'点击中间的文章阅读，点击两侧文章查看它的引用关系。':'点击概念选择文章，点击分支收起或展开。';
+  if(!$('mapFilters').hidden)$('mapOptions').click();
+  $('mapOptions').hidden=refs;
+  box.classList.toggle('references',refs);
+  resetGraph();
+ };
+ $('graphRelations').onchange=e=>{graphState.relationMode=e.target.value;drawGraph()};
+ $('graphMethods').onchange=e=>{graphState.methodMode=e.target.value;drawGraph()};
+ $('collapse').onclick=()=>{graphState.collapsed=new Set(groups.map(g=>g[0]));resetGraph()};
+ $('expand').onclick=()=>{graphState.collapsed.clear();resetGraph()};
+ let drag=null;
+ box.onwheel=e=>{
+  if(!e.ctrlKey&&!e.metaKey)return;
+  e.preventDefault();
+  const bounds=box.getBoundingClientRect();
+  zoom(e.deltaY<0?1.12:1/1.12,e.clientX-bounds.left,e.clientY-bounds.top);
+ };
+ box.onpointerdown=e=>{
+  if(e.pointerType==='touch'||e.target.closest('.node'))return;
+  drag={x:e.clientX+box.scrollLeft,y:e.clientY+box.scrollTop};
+  box.setPointerCapture(e.pointerId);
+ };
+ box.onpointermove=e=>{if(drag)box.scrollTo(drag.x-e.clientX,drag.y-e.clientY)};
+ box.onpointerup=box.onpointercancel=()=>drag=null;
+ let previousWidth=0;
+ new ResizeObserver(()=>{
+  if(activeView!=='map'||box.clientWidth===previousWidth)return;
+  previousWidth=box.clientWidth;
+  $('fit').click();
+ }).observe(box);
+}
+function resetGraph(overview=false){
+ graphState.scale=1;
+ graphState.overview=overview;
+ drawGraph();
+ if(!graphState.articleMode)$('graphBox').scrollTo(0,0);
+}
+function sizeGraph(){
+ const {contentWidth:w,contentHeight:h,scale,overview,articleMode}=graphState;
+ const box=$('graphBox'),svg=$('graphSvg');
+ const width=overview?Math.min(box.clientWidth,box.clientHeight*w/h):Math.max(box.clientWidth,articleMode?900:0)*scale;
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ svg.style.width=width+'px';
+ svg.style.height=width*h/w+'px';
+}
+function zoom(f,x,y){
+ const box=$('graphBox'),svg=$('graphSvg');
+ x??=box.clientWidth/2;y??=box.clientHeight/2;
+ const width=svg.clientWidth,px=box.scrollLeft+x,py=box.scrollTop+y;
+ graphState.overview=false;
+ graphState.scale=Math.max(.5,Math.min(3,graphState.scale*f));
+ sizeGraph();
+ box.scrollTo(px*svg.clientWidth/width-x,py*svg.clientWidth/width-y);
+}
+function matchesGraph(id,label){
+ const q=graphState.query;
+ return label.toLowerCase().includes(q)||id.includes(q);
+}
+function bindGraphNode(el,go){
+ el.onclick=go;
+ el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
+}
+function drawGraph(){
+ const box=$('graphBox');
+ if(!box?.clientWidth)return;
+ $('mapStatus').textContent='';
+ if(graphState.articleMode){drawArticleGraph();return}
+ const {query,collapsed,conceptFocus,relationMode,methodMode}=graphState;
+ const columns=box.clientWidth<660?1:box.clientWidth<1040?2:3;
+ const colWidth=390,width=columns*colWidth,centers=new Map();
+ const lanes=Array(columns).fill(126),lines=[],items=[];
+ const root={x:width/2,y:52};
+ const curve=(a,b)=>`M${a.x} ${a.y} C${a.x} ${(a.y+b.y)/2} ${b.x} ${(a.y+b.y)/2} ${b.x} ${b.y}`;
+ const symbols=['P','σ','θ','β','∇','μ'];
+ let matches=0;
+ function item(id,label,type,x,y,w,h,tone,decoration='',textX=0){
+  const hit=query&&type!=='group'&&matchesGraph(id,label);
+  if(hit)matches++;
+  centers.set(id,{x,y});
+  const state=type==='group'?`aria-expanded="${!collapsed.has(id)}"`:'';
+  const cls=hit?'match':query&&type!=='group'?'dim':id===conceptFocus?'selected':'';
+  items.push(`<g class="node ${type} ${cls} tone-${tone}" data-id="${id}" role="button" tabindex="0" ${state} aria-label="${esc(label)}" transform="translate(${x} ${y})">
+    <rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${h/2}"/>
+    ${decoration}<text x="${textX}" y="5" text-anchor="${textX?'start':'middle'}">${esc(label)}</text></g>`);
+ }
+ for(const [index,[group,title]] of groups.entries()){
+  const col=lanes.indexOf(Math.min(...lanes)),x=(col+.5)*colWidth,y=lanes[col];
+  const children=nodes.filter(n=>n[2]===group),closed=collapsed.has(group);
+  const stem=x-150;
+  if(y===126)lines.push(`<path class="branch tone-${index}" d="${curve(root,{x,y})}"/>`);
+  item(group,title,'group',x,y,320,50,index,`
+    <circle cx="-134" r="17"/><text class="math-mark" text-anchor="middle" x="-134" y="6">${symbols[index]}</text>
+    <text x="112" y="5" text-anchor="end">${children.length}</text><path d="M129 -3l6 6 6-6" transform="rotate(${closed?-90:0} 135 0)"/>`,-103);
+  let bottom=y+25;
+  if(!closed){
+   for(const [i,[id,label]] of children.entries()){
+    const cy=y+62+i*46;
+    lines.push(`<path class="twig tone-${index}" d="M${stem} ${i?cy-46:y}V${cy-13}Q${stem} ${cy} ${stem+14} ${cy}H${x-113}"/>`);
+    item(id,label,'concept',x+20,cy,286,36,index,'<circle cx="-123" r="4"/><path d="M122 -4l4 4-4 4"/>',-108);
+    bottom=cy+18;
+   }
+  }
+  lanes[col]=bottom+76;
+ }
+ const methodY=Math.max(...lanes)+12;
+ methods.forEach(([title],i)=>{
+  const id='m'+(i+1),x=(i%columns+.5)*colWidth,y=methodY+Math.floor(i/columns)*48;
+  item(id,`M${i+1} · ${title}`,'method',x,y,330,38,0);
+  for(const key of methodLinks(i+1))if(centers.has(key)&&(methodMode==='all'||(methodMode==='local'&&key===conceptFocus))){
+   lines.push(`<path class="method-edge" d="${curve(centers.get(key),{x,y})}"/>`);
+  }
+ });
+ if(relationMode==='all'||relationMode==='local'){
+  const seen=new Set();
+  for(const [id,,,,,links] of nodes)for(const other of links.split(',')){
+   const key=[id,other].sort().join('|');
+   if(seen.has(key)||!centers.has(id)||!centers.has(other))continue;
+   if(relationMode==='local'&&id!==conceptFocus&&other!==conceptFocus)continue;
+   seen.add(key);
+   const a=centers.get(id),b=centers.get(other);
+   const d=a.x===b.x?`M${a.x-138} ${a.y}q-108 ${(b.y-a.y)/2} 0 ${b.y-a.y}`:curve(a,b);
+   lines.push(`<path class="cross-edge" stroke-dasharray="5 4" d="${d}"/>`);
+  }
+ }
+ if(query&&!matches)$('mapStatus').textContent='没有匹配的概念或方法';
+ graphState.contentWidth=width;
+ graphState.contentHeight=methodY+Math.ceil(methods.length/columns)*48;
+ $('viewport').innerHTML=`<g class="edges">${lines.join('')}</g>
+   <g class="atlas-root" transform="translate(${root.x} ${root.y})">
+    <rect x="-115" y="-25" width="230" height="50" rx="25"/>
+    <path d="M-86 -11l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/><text x="10" y="6" text-anchor="middle">机器人实验统计</text>
+   </g><text class="methods-label" x="${root.x}" y="${methodY-40}" text-anchor="middle">实验统计方法</text>${items.join('')}`;
+ sizeGraph();
+ $('viewport').querySelectorAll('.node').forEach(el=>bindGraphNode(el,()=>{
+  const id=el.dataset.id;
+  if(groupMap[id]){
+   collapsed.has(id)?collapsed.delete(id):collapsed.add(id);
+   drawGraph();
+   $('viewport').querySelector(`[data-id="${id}"]`).focus({preventScroll:true});
+  }else if(el.classList.contains('method'))selectMethod(+id.slice(1));
+  else{
+   graphState.conceptFocus=id;drawGraph();
+   $('viewport').querySelector(`[data-id="${id}"]`).focus({preventScroll:true});
+   showNode(id);
+  }
+ }));
 }
 function drawArticleGraph(){
- const viewport=$('viewport');if(!referenceIndex.size){loadKnowledgeData().then(()=>{if(graphState.articleMode)drawArticleGraph()});return}
- const ids=[...referenceIndex.keys()],q=graphState.query;const focus=ids.find(id=>q&&knowledgeLabel(referenceIndex.get(id).record).toLowerCase().includes(q))||graphState.focus||ids.slice().sort((a,b)=>{const score=id=>{const v=referenceIndex.get(id);return Math.min(v.out.size,v.inc.size)*3+v.out.size+v.inc.size};return score(b)-score(a)})[0];graphState.focus=focus;
+ const viewport=$('viewport');
+ if(!referenceIndex.size){
+  viewport.replaceChildren();
+  $('mapStatus').textContent='正在加载文章…';
+  loadKnowledgeData().then(()=>{if(activeView==='map'&&graphState.articleMode)drawGraph()})
+   .catch(e=>{$('mapStatus').textContent='加载失败：'+e.message});
+  return;
+ }
+ const ids=[...referenceIndex.keys()],q=graphState.query;
+ const searchHit=q&&ids.find(id=>knowledgeLabel(referenceIndex.get(id).record).toLowerCase().includes(q));
+ if(q&&!searchHit){viewport.replaceChildren();$('mapStatus').textContent='未找到匹配的文章';return}
+ const score=id=>{const v=referenceIndex.get(id);return Math.min(v.out.size,v.inc.size)*3+v.out.size+v.inc.size};
+ const focus=searchHit||graphState.focus||ids.sort((a,b)=>score(b)-score(a))[0];
+ graphState.focus=focus;
  const v=referenceIndex.get(focus),width=1050,height=Math.max(380,Math.max(v.out.size,v.inc.size)*66+100),center={x:370,y:height/2-35,w:310,h:70};const entries=[{id:focus,p:center,key:'focus'}];const rows=[['out',20],['inc',750]];
  let svg='<defs><marker id="atlas-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="context-stroke"/></marker></defs>';
  for(const [key,x] of rows){const list=[...v[key]],label=key==='out'?'本文引用':'引用本文';svg+='<text x="'+(x+140)+'" y="27" text-anchor="middle" font-size="16" font-weight="600" fill="var(--'+key+')">'+label+' · '+list.length+'</text>';if(!list.length)svg+='<text x="'+(x+140)+'" y="'+height/2+'" text-anchor="middle" fill="var(--muted)">暂无记录</text>';list.forEach((id,i)=>{const p={x,y:height/2-(list.length-1)*33+i*66-25,w:280,h:50};entries.push({id,p,key});const left=key==='out',cx=left?center.x:center.x+center.w,px=left?p.x+p.w:p.x;const a=left?[cx,height/2]:[px,p.y+25],b=left?[px,p.y+25]:[cx,height/2];svg+='<path d="M'+a.join(' ')+' C'+((a[0]+b[0])/2)+' '+a[1]+' '+((a[0]+b[0])/2)+' '+b[1]+' '+b.join(' ')+'" fill="none" stroke="var(--'+key+')" stroke-width="1.8" marker-end="url(#atlas-arrow)"/>'})}
  for(const {id,p,key} of entries){const title=knowledgeLabel(referenceIndex.get(id).record),chars=Array.from(title),limit=key==='focus'?19:17,lines=[chars.slice(0,limit).join(''),chars.slice(limit,limit*2).join('')+(chars.length>limit*2?'…':'')].filter(Boolean);svg+='<g class="node" role="button" tabindex="0" data-article="'+esc(id)+'"><title>'+esc(title)+'</title><rect x="'+p.x+'" y="'+p.y+'" width="'+p.w+'" height="'+p.h+'" rx="8" fill="var(--surface)" stroke="var(--'+(key==='focus'?'accent':key)+')" stroke-width="'+(key==='focus'?2:1)+'"/>'+lines.map((line,i)=>'<text x="'+(p.x+p.w/2)+'" y="'+(p.y+p.h/2+(i-(lines.length-1)/2)*18+5)+'" text-anchor="middle" fill="var(--ink)" font-size="14">'+esc(line)+'</text>').join('')+'</g>'}
- viewport.innerHTML=svg;$('graphSvg').setAttribute('viewBox','0 0 '+width+' '+height);graphState.contentHeight=height;graphState.contentWidth=width;viewport.querySelectorAll('[data-article]').forEach(el=>{const go=()=>{graphState.focus=el.dataset.article;graphState.query='';$('graphSearch').value='';drawArticleGraph()};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});$('tree').replaceChildren(makeButton('阅读当前文章',()=>openKnowledge({record:focus}),'secondary'));transform()
+ viewport.innerHTML=svg;
+ graphState.contentHeight=height;graphState.contentWidth=width;
+ sizeGraph();
+ viewport.querySelectorAll('[data-article]').forEach(el=>{
+  const current=el.dataset.article===focus;
+  if(current)el.classList.add('read-focus');
+  el.setAttribute('aria-label',(current?'阅读：':'查看引用：')+knowledgeLabel(referenceIndex.get(el.dataset.article).record));
+  bindGraphNode(el,()=>{
+   if(current){openKnowledge({record:focus});return}
+   graphState.focus=el.dataset.article;
+   graphState.query=$('graphSearch').value='';
+   resetGraph();
+  });
+ });
+ const box=$('graphBox');
+ box.scrollTo((box.scrollWidth-box.clientWidth)/2,(box.scrollHeight-box.clientHeight)/2);
 }
 function renderRoutes(){const div=$('reasonRoutes');for(const [title,path] of methodRoutes[current-1]){const route=document.createElement('div');route.className='route';const h=document.createElement('h3');h.textContent=title;route.append(h);const row=document.createElement('div');row.className='chips';path.split(',').forEach((id,i)=>{if(i){const arrow=document.createElement('span');arrow.textContent='→';row.append(arrow)}if(nodeMap[id])row.append(makeButton(nodeMap[id][1],()=>showNode(id)))});route.append(row);div.append(route)}}
 function renderFormula(){const target=$('methodFormula');if(window.MathJax?.tex2svgPromise){window.MathJax.tex2svgPromise(methodLatex[current-1],{display:true}).then(svg=>{if(target.isConnected){target.textContent='';target.append(svg)}}).catch(()=>{})}else if(window.MathJax?.startup?.promise){window.MathJax.startup.promise.then(()=>{if(target.isConnected)renderFormula()})}}
@@ -73,116 +403,263 @@ function recordsForNode(id,secondary=true){
  return (knowledgeState.records||[]).filter(r=>{const b=knowledgeBindings[String(r.id)];return b&&(b.parent===id||(secondary&&b.related.includes(id)))});
 }
 function knowledgeLabel(r){return String(r.indexTitle||r.title||'（无标题）')}
-function shortLabel(r,n=32){const a=Array.from(knowledgeLabel(r));return a.length>n?a.slice(0,n).join('')+'…':a.join('')}
-function docButton(r){const label=knowledgeLabel(r);const b=makeButton(label,()=>selectKnowledge(r.id),'knowledge-item');if(window.mnemoRenderInlineTitle)b.innerHTML=window.mnemoRenderInlineTitle(label);b.dataset.id=String(r.id);b.title=label;b.classList.toggle('active',String(r.id)===String(knowledgeState.selected));return b}
 const referenceIndex=new Map();
 function buildReferenceIndex(records){
  referenceIndex.clear();for(const r of records)referenceIndex.set(String(r.id),{record:r,out:new Set(),inc:new Set()});
  for(const [id,v] of referenceIndex){for(const m of (v.record.latexSolutionText||'').matchAll(/\(knowledge:([^\s)]+)\)/g)){const target=referenceIndex.get(m[1]);if(target&&m[1]!==id){v.out.add(m[1]);target.inc.add(id)}}}
 }
-function referenceCounts(v){const count=document.createElement('span');count.className='atlas-count';count.innerHTML='<span class="ref-out">↗ 引用 '+v.out.size+'</span><span class="ref-inc">↙ 被引用 '+v.inc.size+'</span>';return count}
-function articleBranch(r,history=[]){
- const id=String(r.id),v=referenceIndex.get(id),wrap=document.createElement('div');wrap.className='atlas-article';
- const row=document.createElement('div');row.className='atlas-row';const cycle=history.includes(id);const toggle=makeButton(cycle?'↪':'›',()=>{},'atlas-disclosure');toggle.disabled=cycle;toggle.setAttribute('aria-label','展开 '+knowledgeLabel(r)+' 的引用关系');toggle.setAttribute('aria-expanded','false');
- const body=document.createElement('div');body.className='atlas-article-body';body.append(docButton(r),referenceCounts(v));row.append(toggle,body);wrap.append(row);
- const children=document.createElement('div');children.className='atlas-children';children.hidden=true;wrap.append(children);
- if(cycle){const label=document.createElement('small');label.textContent='路径中已出现';body.append(label);return wrap}
- toggle.onclick=()=>{children.hidden=!children.hidden;toggle.textContent=children.hidden?'›':'⌄';toggle.setAttribute('aria-expanded',String(!children.hidden));if(children.dataset.loaded||children.hidden)return;children.dataset.loaded='1';for(const [key,title,arrow] of [['out','本文引用','↗'],['inc','引用本文','↙']]){const rel=document.createElement('details');rel.className='atlas-rel ref-'+key;const h=document.createElement('summary');h.textContent=arrow+' '+title+'（'+v[key].size+'）';rel.append(h);rel.addEventListener('toggle',()=>{if(!rel.open||rel.dataset.loaded)return;rel.dataset.loaded='1';for(const j of v[key])rel.append(articleBranch(referenceIndex.get(j).record,[...history,id]));if(!v[key].size){const p=document.createElement('small');p.textContent='暂无引用记录';rel.append(p)}});children.append(rel)}};
- return wrap;
+// Keep catalogue descriptions with the UI, independent of cached experiment data.
+const articleDescriptions={
+  "1794494229017.0454": "用成功次数估计真实成功率，分清一次测出的比例和长期表现。",
+  "1794494517271.6572": "把一次任务的成功与失败记成 1 和 0，建立最简单的实验模型。",
+  "1794494827481.7415": "根据成功概率，算出单次测试结果的平均值和波动大小。",
+  "1794494945347.4487": "计算独立重复测试中，恰好成功指定次数的概率。",
+  "1794495467230.2205": "理解固定总成功次数后，为什么不能再把两组成功次数当成独立的。",
+  "1794498039523.0544": "判断同一场景下的多次测试会怎样影响成功率的误差。",
+  "1794498702238.6084": "判断何时能用钟形曲线近似成功次数的分布。",
+  "1794499119106.6016": "区分“已知成功率预测结果”和“已知结果推断成功率”。",
+  "1794499750419.817": "根据成功次数和总次数，找出与数据相容的成功率范围。",
+  "1794500769679.7131": "检查某个假设成功率与观测结果偏离了多少。",
+  "1794501140014.1218": "读懂得分曲线：哪些候选成功率能留在区间内？",
+  "1794501271442.8794": "看懂 95% 区间图上的阈值线是怎么定的。",
+  "1794673772443.7734": "解释为什么同样的成功率差距，在大样本下更容易被发现。",
+  "1794674127835.7026": "理解为什么把多项标准化误差平方相加能用来做检验。",
+  "1794675314787.3726": "从变量平方的变换推导卡方曲线的形状。",
+  "1794823301162.762": "根据两组测试是否一一配对，选择合适的精确检验。",
+  "1794824112658.6914": "判断什么算一次独立测试，哪些结果可以逐项比较。",
+  "1794824358796.8352": "检查多对测试之间是否独立，避免把重复记录当成新证据。",
+  "1794907010191.1228": "用赔率比描述训练示范数翻倍后，模型表现如何变化。",
+  "1794929026773.9167": "当同一组内的结果有关联时，估计总体表现的变化趋势。",
+  "1794931104515.9878": "解释为什么某些条件下两种拟合方法会给出同样的回归系数。",
+  "1794931530735.7874": "估计回归结果的不确定性时，把同一区块内的关联考虑进去。",
+  "1794978870661.5154": "用实际结果减预测概率，理解模型该往哪个方向更新。",
+  "1794983086151.4368": "估计样本能提供多少信息，以及参数估计可能波动多大。",
+  "1794989880979.6614": "查阅读公式时遇到的参数、估计量和检验符号。",
+  "1794990368568.7192": "辨认同一个比例检验在两种统计量写法下的联系。",
+  "1794990427932.2131": "找出哪些区块的成功次数偏离预期最多。",
+  "1795337774807.6003": "弄清怎样把一次随机实验的结果变成可以计算的数字。",
+  "1795341508450.3792": "理解连续数据中哪些事件可以被赋予概率。",
+  "1795344040557.4678": "弄清概率密度相对于什么定义，以及它何时存在。",
+  "1795344253949.3503": "用统一的密度写法表示离散结果各自的概率。",
+  "1795344817521.1707": "从原始随机过程推导出观测数值的分布。",
+  "1795416715458.2478": "解释两个密度在极少数点不同，为什么仍能表示同一分布。",
+  "1795417996943.8984": "判断先变换数据再取极限，是否仍能得到预期分布。",
+  "1795578430832.907": "检验同一预算下，不同训练种子的成功率是否一致。",
+  "1795663558497.4387": "衡量复杂模型比简单模型更贴合数据的程度。",
+  "1795663700431.038": "从似然比统计量和自由度，计算观察到这种差异的尾部概率。",
+  "1795673675739.9124": "理解连续数据为什么要用积分来计算长期平均值。",
+  "1795675681012.1858": "排除其他未知参数的影响，计算目标参数还剩多少有效信息。",
+  "1795675804913.0925": "用不同公式核对模型能提供多少参数信息。",
+  "1795676501315.6624": "判断何时可以用卡方分布近似似然比的检验结果。",
+  "1795679718844.3374": "先控制训练预算，再判断种子之间是否还有系统性差异。",
+  "1795690205480.955": "从实验数据拟合每个训练种子相对基准的偏移量。",
+  "1795746106831.3538": "选择按预算分别比较，还是估计预算翻倍时的共同趋势。",
+  "1795746712920.6416": "确定比较两个嵌套模型时应使用多少个自由度。",
+  "1795747141337.336": "区分“任意种子有差异”和“某个指定种子与其他种子不同”。",
+  "1795747273275.2656": "识别先看结果再挑比较对象带来的误报风险。",
+  "1795749536696.4812": "理解模型比较时，其他未知参数是怎样处理的。",
+  "1795751010647.9514": "推导消去其他参数后目标函数的斜率和曲率。",
+  "1795751205210.8455": "分清求最优参数与计算局部不确定性这两个步骤。",
+  "1795763154057.223": "根据实验是否配对，给两组成功率之差估计区间。",
+  "1795763607249.943": "用 EMA 实例区分差异有多大和差异是否显著。",
+  "1795798905733.5125": "区分实验结果的概率、观测值的分布和密度的计量基准。",
+  "1795799098894.0864": "变量改变单位或坐标后，正确换算概率密度。",
+  "1795854732816.6567": "对比最优值求导、递推求解和参数信息各自解决的问题。",
+  "1795860773881.476": "解释随机重排时，为什么没出现更极端的结果也不应报告零概率。",
+  "1795860999691.4443": "用 ACT 实验判断控制难度后，摆放位置是否影响结果。",
+  "1795861278012.0151": "判断哪些记录能互换，以及重排时必须保持哪些量不变。",
+  "1795881182648.8792": "比较两个概率模型时，区分参数坐标差和分布之间的距离。",
+  "1795883425490.24": "衡量使用另一个分布代替真实分布时付出的信息代价。",
+  "1795885372114.4114": "解释为什么弯曲空间里的最短路径未必是直线。",
+  "1795885443097.7476": "同时考虑均值与波动，比较两个正态分布之间的距离。",
+  "1795885861385.6025": "根据更新对预测分布的影响，调整模型参数的更新方向。",
+  "1795885952395.388": "用车辆转弯的例子区分轨迹弯曲和统计空间弯曲。",
+  "1795934683500.0596": "区分训练种子差异与测试位置差异对应的两种随机化假设。",
+  "1796036611102.7751": "从向量长度理解平方误差为什么可以分解。",
+  "1796037029451.5283": "解释为什么两个很接近的分布互换顺序后，KL 散度近似不变。",
+  "1796037479959.78": "理解为什么合并误差或估计差值区间时经常出现平方和。",
+  "1796052911523.2827": "比较不同统计量衡量差异的方式，避免混用它们的数值。",
+  "1796053424858.5996": "把成功率与假设值的差距换算成可比较的误差单位。",
+  "1796054398792.1897": "判断卡方统计量的大小是否超出了随机波动的预期。",
+  "1796443612563.3567": "检查反复执行同一个更新步骤是否会收敛到唯一结果。",
+  "1796660086094.825": "用同一组实验数据比较卡方近似与区块内重排的结果。",
+  "1796795867703.702": "按实验设计和想回答的问题，在十种统计方法中做选择。"
+};
+// The primary concept determines the shelf. Secondary links belong to the graph.
+function primaryConcept(record){
+ return nodeMap[knowledgeBindings[record.id].parent];
 }
-function conceptBranch(id,allowed=null){
- const n=nodeMap[id],d=document.createElement('details');d.className='knowledge-concept';d.dataset.node=id;
- const docs=recordsForNode(id,false).filter(r=>!allowed||allowed.has(String(r.id)));
- const links=recordsForNode(id,true).filter(r=>knowledgeBindings[String(r.id)].parent!==id&&(!allowed||allowed.has(String(r.id))));
- const sum=document.createElement('summary');sum.className='atlas-concept-summary';const title=document.createElement('span');title.textContent=n[1];const meta=document.createElement('small');meta.textContent=docs.length+' 篇直属 · '+links.length+' 篇涉及';sum.append(title,meta);d.append(sum);
- d.append(makeButton('概念概览 →',()=>showConceptOverview(id),'atlas-overview-link'));
- docs.forEach(r=>d.append(articleBranch(r)));
- if(links.length){const other=document.createElement('details');other.className='atlas-related';const h=document.createElement('summary');h.textContent='涉及此概念的其他文章（'+links.length+'）';other.append(h);for(const r of links){const label=document.createElement('small');label.textContent='主要归属：'+nodeMap[knowledgeBindings[String(r.id)].parent][1];other.append(label,articleBranch(r))}d.append(other)}
- return d;
+function shelfState(){
+ const {selected,scope,chapter,query}=knowledgeState;
+ return {selected,scope,chapter,query};
 }
-function overviewCard(r){
- const id=String(r.id),v=referenceIndex.get(id),bind=knowledgeBindings[id],n=nodeMap[bind.parent];const card=document.createElement('article');card.className='atlas-study-card';
- const top=document.createElement('div');top.className='atlas-card-kicker';top.textContent=groupMap[n[2]]+' / '+n[1];card.append(top,docButton(r));
- const clean=String(r.latexSolutionText||'').replace(/```[\s\S]*?```/g,'');const candidates=[...clean.matchAll(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g)].map(m=>{const tex=(m[1]||m[2]).trim(),before=clean.slice(Math.max(0,m.index-220),m.index),heading=(before.match(/^#{1,4}\s+(.+)$/gm)||[]).at(-1)||'';let score=0;if(/核心|结论|定义|定理|一般形式|基本公式|统计量|估计量|最终|等价/.test(heading+' '+before.slice(-85)))score+=6;if(/例[题子]|代入|数值|计算示例/.test(heading))score-=5;if(/\\(?:frac|sum|int|prod|operatorname|Pr|mathbb|lim|partial)/.test(tex))score+=3;if(/=|\\sim|\\le|\\ge/.test(tex))score+=2;if(/^\s*\d+(\.\d+)?\s*$/.test(tex))score-=20;return {tex,score,index:m.index}}).filter(x=>x.tex.length>5&&x.tex.length<190&&!/\\begin\{(?:aligned|array|cases)/.test(x.tex)).sort((a,b)=>b.score-a.score||a.index-b.index);
- const f=document.createElement('div');f.className='atlas-card-formula';let rendered=false;for(const item of candidates){if(!window.katex)break;try{katex.render(item.tex,f,{displayMode:true,throwOnError:true,strict:'ignore'});rendered=true;break}catch{}}if(rendered)f.setAttribute('aria-label','正文代表公式（自动筛选）');else f.textContent='阅读数学推导';card.append(f);
- const desc=document.createElement('p');const headings=clean.split('\n').map(x=>x.trim()).filter(x=>/^#{1,3}\s+/.test(x));const heading=headings.find(x=>/核心|结论|定义|定理|原理|统计量/.test(x))||headings[0];desc.innerHTML=window.mnemoRenderInlineTitle(heading?heading.replace(/^#+\s*/,''):'查看本篇的数学原理与推导');card.append(desc);
- const rel=document.createElement('details');rel.className='atlas-card-rel';const sum=document.createElement('summary');sum.append(referenceCounts(v));rel.append(sum);for(const [key,title] of [['out','本文引用'],['inc','引用本文']]){const section=document.createElement('section');section.className='ref-'+key;const h=document.createElement('h4');h.textContent=title+'（'+v[key].size+'）';section.append(h);for(const j of v[key])section.append(docButton(referenceIndex.get(j).record));if(!v[key].size)section.append(document.createTextNode('暂无'));rel.append(section)}card.append(rel);return card;
+function savePosition(){
+ const shelf=activeView==='library'?shelfState():null;
+ history.replaceState({...history.state,view:activeView,scroll:scrollY,shelf},'');
 }
-function showConceptOverview(id){
- knowledgeState.selected=null;document.querySelectorAll('.knowledge-item.active').forEach(b=>b.classList.remove('active'));const n=nodeMap[id];$('knowledgePath').textContent=groupMap[n[2]]+' / '+n[1];const holder=$('knowledgeArticle');holder.innerHTML='<div class="atlas-section-intro"><div class="tag">MATHEMATICAL ATLAS</div><h1>'+esc(n[1])+'</h1><p>'+esc(n[3])+'</p><div class="atlas-card-formula">'+esc(n[4])+'</div></div>';
- for(const [title,records] of [['直属文章',recordsForNode(id,false)],['涉及此概念的其他文章',recordsForNode(id,true).filter(r=>knowledgeBindings[String(r.id)].parent!==id)]]){const h=document.createElement('h2');h.className='atlas-heading';h.textContent=title+'（'+records.length+'）';holder.append(h);const grid=document.createElement('div');grid.className='atlas-cards';for(const r of records)grid.append(overviewCard(r));holder.append(grid)}
+history.scrollRestoration='manual';
+window.addEventListener('popstate',async e=>{
+ const entry=e.state;
+ if(!entry?.view)return;
+ if($('detail').open)$('detail').close();
+ if(entry.shelf)Object.assign(knowledgeState,entry.shelf);
+ await view(entry.view,true);
+ if(activeView===entry.view)window.scrollTo(0,entry.scroll||0);
+});
+function openKnowledge(scope){
+ const origin=activeView;
+ savePosition();
+ Object.assign(knowledgeState,{
+  selected:scope?.record??null,scope,chapter:0,query:''
+ });
+ history.pushState({view:'library',shelf:shelfState(),origin:scope?origin:null},'');
+ view('library',true);
 }
-function renderKnowledgeTree(){
- const holder=$('knowledgeItems');holder.replaceChildren();const scope=knowledgeState.scope;
- if(scope?.method){
-  const i=scope.method,head=document.createElement('h3');head.textContent='M'+i+' '+methods[i-1][0];holder.append(head);
-  const selected=new Set(methodDocuments[i-1]);for(const [title,path] of methodRoutes[i-1]){const route=document.createElement('details');route.open=true;const s=document.createElement('summary');s.textContent=title;route.append(s);path.split(',').forEach(id=>route.append(conceptBranch(id)));holder.append(route)}
-  const direct=document.createElement('details');direct.open=true;direct.innerHTML='<summary>方法直接证据与原文</summary>';knowledgeState.records.filter(r=>selected.has(String(r.id))).forEach(r=>direct.append(articleBranch(r)));holder.append(direct);
- }else if(scope?.node){const d=conceptBranch(scope.node);d.open=true;holder.append(d);
-  const related=new Set(nodeMap[scope.node][5].split(','));nodes.forEach(n=>{if(n[5].split(',').includes(scope.node))related.add(n[0])});for(const id of related)if(nodeMap[id])holder.append(conceptBranch(id));
- }else{
-  for(const [id,label] of groups){const d=document.createElement('details');d.className='knowledge-group';const s=document.createElement('summary');s.textContent=label;d.append(s);nodes.filter(n=>n[2]===id).forEach(n=>d.append(conceptBranch(n[0])));holder.append(d)}
-  const unbound=knowledgeState.records.filter(r=>!knowledgeBindings[String(r.id)]);if(unbound.length){const d=document.createElement('details');d.open=true;d.innerHTML='<summary>待人工归类（不自动匹配）</summary>';unbound.forEach(r=>d.append(articleBranch(r)));holder.append(d)}
- }
- $('knowledgeCount').textContent=knowledgeState.records.length+' 篇原始知识 · '+nodes.length+' 概念';
+function selectKnowledge(id){
+ id=String(id);
+ if(!referenceIndex.has(id)||knowledgeState.selected===id)return;
+ savePosition();
+ const previous=knowledgeState.selected;
+ knowledgeState.selected=id;
+ history.pushState({view:'library',shelf:shelfState(),previous},'');
+ renderReader();
+ window.scrollTo(0,0);
 }
 async function renderLibrary(){
- $('library').innerHTML='<div class="atlas-library-heading"><div class="tag">KNOWLEDGE ATLAS</div><h1>数学知识库</h1></div><div class="knowledge-layout"><aside class="panel knowledge-list"><div class="atlas-tree-heading">知识目录<button type="button" id="atlasMobileTree" class="secondary" aria-expanded="false" aria-controls="atlasTreeBody">展开目录</button></div><div id="atlasTreeBody"><div class="knowledge-meta"><span id="knowledgeCount">正在加载…</span></div><div class="actions"><button id="knowledgeAll" class="secondary">完整知识树</button><button id="knowledgeMap" class="secondary">全局图谱</button></div><div class="actions"><button id="knowledgeExpand" class="secondary">全部展开</button><button id="knowledgeCollapse" class="secondary">全部折叠</button></div><div id="knowledgeItems" class="knowledge-items"></div></div></aside><section class="knowledge-reader"><div id="knowledgePath" class="panel knowledge-path"></div><div id="knowledgeArticle" class="knowledge-article"><p class="hint">正在加载知识库…</p></div></section></div>';
- $('atlasMobileTree').onclick=()=>{const b=$('atlasMobileTree'),open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));b.textContent=open?'收起目录':'展开目录';$('atlasTreeBody').classList.toggle('mobile-open',open)};
- $('knowledgeAll').onclick=()=>{knowledgeState.scope=null;knowledgeState.selected=null;renderKnowledgeTree();showLibraryIntro()};
- $('knowledgeMap').onclick=()=>view('map');
- $('knowledgeExpand').onclick=()=>document.querySelectorAll('#knowledgeItems .knowledge-group,#knowledgeItems .knowledge-concept,#knowledgeItems .atlas-related').forEach(d=>d.open=true);
- $('knowledgeCollapse').onclick=()=>{document.querySelectorAll('#knowledgeItems details').forEach(d=>d.open=false);document.querySelectorAll('#knowledgeItems .atlas-children:not([hidden])').forEach(d=>d.previousElementSibling.querySelector('.atlas-disclosure').click())};
- try{await loadKnowledgeData()}catch(e){if(activeView==='library')$('knowledgeArticle').textContent='加载失败：'+e.message;return}
- if(activeView!=='library')return;
- renderKnowledgeTree();
- const scope=knowledgeState.scope;
- if(knowledgeState.selected!=null)selectKnowledge(knowledgeState.selected);
- else if(scope?.method)showLibraryIntro('M'+scope.method+'：'+methods[scope.method-1][0], '按左侧反向推理链打开概念及其原始文档。');
- else if(scope?.node)showConceptOverview(scope.node);
- else showLibraryIntro();
+ if(!knowledgeState.records){
+  $('library').innerHTML='<p role="status">正在打开知识库…</p>';
+  try{await loadKnowledgeData()}catch(e){$('library').textContent='加载失败：'+e.message;return}
+  if(activeView!=='library')return;
+ }
+ if(knowledgeState.selected)renderReader();else renderShelf();
 }
-function showLibraryIntro(title='数学知识图书馆',desc='沿数学分支定位概念，再通过双向引用追踪知识。'){
- $('knowledgePath').textContent='知识库 / 概览';const holder=$('knowledgeArticle');holder.innerHTML='<div class="atlas-section-intro"><div class="tag">MATHEMATICAL ATLAS</div><h1>'+esc(title)+'</h1><p>'+esc(desc)+'</p></div><div class="atlas-cards" id="branchCards"></div>';
- const symbols=['P','σ','ℓ','β','∇','D'];for(const [i,[id,label]] of groups.entries()){const subset=nodes.filter(n=>n[2]===id);const card=document.createElement('article');card.className='atlas-study-card atlas-branch-card';card.innerHTML='<div class="atlas-branch-symbol">'+symbols[i]+'</div><h2>'+esc(label)+'</h2><p>'+subset.length+' 个数学概念 · '+subset.reduce((a,n)=>a+recordsForNode(n[0],false).length,0)+' 篇直属文章</p>';const list=document.createElement('div');list.className='atlas-concept-links';for(const n of subset){list.append(makeButton(n[1],()=>showConceptOverview(n[0]),'atlas-concept-link'))}card.append(list);$('branchCards').append(card)}
+function methodReadings(method){
+ const [overview,...specific]=methodDocuments[method-1];
+ return [...specific,overview].map(id=>referenceIndex.get(id).record);
 }
-let knowledgeReadingStack=[];
-function followKnowledgeReference(id){
- const target=(knowledgeState.records||[]).find(r=>String(r.id)===String(id));if(!target)return;
- if(String(knowledgeState.selected)===String(id))return;
- if(knowledgeState.selected!=null)knowledgeReadingStack.push({id:String(knowledgeState.selected),scope:knowledgeState.scope,scroll:window.scrollY});
- const binding=knowledgeBindings[String(id)];knowledgeState.scope=binding?{node:binding.parent}:null;knowledgeState.selected=String(id);renderKnowledgeTree();selectKnowledge(id);$('knowledgeArticle').scrollIntoView({block:'start'});
+function renderShelf(){
+ const {scope,query}=knowledgeState;
+ const context=scope?.method&&methods[scope.method-1][0];
+ $('library').innerHTML=`
+  <div class="hero library-hero"><div class="tag">Library</div><h1>数学知识库</h1>
+   <input type="search" id="knowledgeSearch" aria-label="搜索全部文章" placeholder="搜索概念或文章，如 Wilson">
+  </div>
+  <section class="shelf panel">
+   <div id="chapters"></div>
+   <div class="shelf-content">
+    <div id="shelfTitle" aria-live="polite"></div>
+    <div id="knowledgeItems"></div>
+   </div>
+  </section>`;
+ if(!context)groups.forEach(([,title],i)=>{
+  const button=makeButton(title,()=>{
+   knowledgeState.chapter=i;
+   knowledgeState.query='';
+   $('knowledgeSearch').value='';
+   renderList();
+   window.scrollTo(0,0);
+  },'chapter-choice');
+  $('chapters').append(button);
+ });
+ if(context){
+  $('chapters').hidden=true;
+  $('knowledgeSearch').hidden=true;
+  $('library').querySelector('h1').textContent=context;
+  $('library').querySelector('.hero').append(makeButton('← 返回工作台',()=>history.back(),'secondary'));
+ }
+ $('knowledgeSearch').value=query;
+ $('knowledgeSearch').oninput=e=>{knowledgeState.query=e.target.value;renderList()};
+ renderList();
 }
-function backKnowledgeReference(){const prev=knowledgeReadingStack.pop();if(!prev)return;knowledgeState.scope=prev.scope;knowledgeState.selected=prev.id;renderKnowledgeTree();selectKnowledge(prev.id);window.scrollTo(0,prev.scroll)}
-function selectKnowledge(id){
- const r=(knowledgeState.records||[]).find(x=>String(x.id)===String(id));if(!r||!$('knowledgeArticle'))return;
- knowledgeState.selected=String(id);
- if(window.matchMedia('(max-width:800px)').matches&&$('atlasMobileTree')?.getAttribute('aria-expanded')==='true')$('atlasMobileTree').click();
- document.querySelectorAll('#knowledgeItems .knowledge-item').forEach(b=>{const active=b.dataset.id===String(id);b.classList.toggle('active',active);if(active)for(let p=b.parentElement;p&&p.id!=='knowledgeItems';p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});
- const path=$('knowledgePath');path.replaceChildren();if(knowledgeReadingStack.length){const back=makeButton('← 返回上一篇',backKnowledgeReference,'secondary');back.id='knowledgeBack';path.append(back,document.createTextNode('  '))}const binding=knowledgeBindings[String(id)];
- if(binding){const n=nodeMap[binding.parent];path.append(document.createTextNode(groupMap[n[2]]+' / '));path.append(makeButton(n[1],()=>openKnowledge({node:n[0]})));const rel=document.createElement('div');rel.className='chips';for(const x of binding.related)rel.append(makeButton(nodeMap[x][1],()=>openKnowledge({node:x})));path.append(rel)}
- if(!window.mnemoRenderRecord){$('knowledgeArticle').textContent='知识库渲染器未加载。';return}
- $('knowledgeArticle').innerHTML=window.mnemoRenderRecord(r);
- const refs=new Set();for(const link of $('knowledgeArticle').querySelectorAll('[data-knowledge-record]')){const target=(knowledgeState.records||[]).find(x=>String(x.id)===link.dataset.knowledgeRecord);if(target){link.title=knowledgeLabel(target);refs.add(String(target.id))}}
- const v=referenceIndex.get(String(id));if(v){const box=document.createElement('section');box.className='panel knowledge-backlinks atlas-cards';for(const [key,title] of [['out','本文引用'],['inc','引用本文']]){const col=document.createElement('div');col.className='ref-'+key;const h=document.createElement('h3');h.textContent=title+'（'+v[key].size+'）';col.append(h);for(const j of v[key])col.append(makeButton(knowledgeLabel(referenceIndex.get(j).record),()=>followKnowledgeReference(j),'secondary'));box.append(col)}$('knowledgeArticle').append(box)}
-
+function renderList(){
+ const {records,scope,chapter,query}=knowledgeState;
+ const term=query.trim().toLowerCase();
+ const list=$('knowledgeItems'),heading=$('shelfTitle');
+ const scoped=scope?.method;
+ let rows;
+ if(term){
+  rows=records.filter(r=>{
+   const [,concept,branch]=primaryConcept(r);
+   return [knowledgeLabel(r),r.title,articleDescriptions[r.id],concept,groupMap[branch]]
+    .some(s=>s?.toLowerCase().includes(term));
+  });
+ }else if(scoped){
+  rows=methodReadings(scoped);
+ }else{
+  const [branch]=groups[chapter];
+  rows=nodes.filter(n=>n[2]===branch).flatMap(n=>recordsForNode(n[0],false));
+ }
+ $('chapters').hidden=!!(scoped||term);
+ Array.from($('chapters').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chapter)));
+ heading.textContent=term?'找到 '+rows.length+' 篇文章':scoped?methods[scoped-1][1]:'';
+ list.replaceChildren();
+ if(!rows.length)list.append(makeButton('没有匹配的文章，浏览目录',()=>openKnowledge(null),'secondary'));
+ for(const [i,r] of rows.entries()){
+  const id=String(r.id);
+  const button=makeButton('',()=>selectKnowledge(id),'knowledge-item');
+  button.dataset.id=id;
+  button.innerHTML=`<span class="article-no">${String(i+1).padStart(2,'0')}</span>
+   <span><strong>${window.mnemoRenderInlineTitle(knowledgeLabel(r))}</strong>
+   <small>${esc(articleDescriptions[id])}</small></span><span class="open-arrow" aria-hidden="true">›</span>`;
+  list.append(button);
+ }
 }
-function openKnowledge(scope){
- knowledgeReadingStack=[];
- knowledgeState.scope=scope;knowledgeState.selected=scope.record??null;
- if(scope.record){const b=knowledgeBindings[scope.record];knowledgeState.scope=b?{node:b.parent}:null}
- view('library');window.scrollTo(0,0);
+function renderReader(){
+ const id=String(knowledgeState.selected),entry=referenceIndex.get(id);
+ const {previous,origin}=history.state||{};
+ const [,concept,branch]=primaryConcept(entry.record);
+ const context=!previous&&knowledgeState.scope?.method?methods[knowledgeState.scope.method-1][0]:groupMap[branch]+' / '+concept;
+ const backLabel=previous?'返回上一篇':origin==='map'?'返回图谱':origin==='work'?'返回工作台':'返回目录';
+ $('library').innerHTML=`
+  <div class="reader-bar">
+   <button id="knowledgeBack" class="secondary">← ${backLabel}</button>
+   <span>${esc(context)}</span>
+  </div>
+  <article class="knowledge-article" id="knowledgeArticle"></article>`;
+ $('knowledgeBack').onclick=()=>history.back();
+ if(previous)$('knowledgeBack').title=knowledgeLabel(referenceIndex.get(previous).record);
+ const article=$('knowledgeArticle');
+ article.innerHTML=window.mnemoRenderRecord(entry.record);
+ const guide=document.createElement('p');guide.className='lesson-note';guide.textContent=articleDescriptions[id];
+ article.querySelector('.mnemo-title').after(guide);
+ for(const a of article.querySelectorAll('[data-knowledge-record]')){
+  const target=referenceIndex.get(a.dataset.knowledgeRecord);
+  if(target)a.title=articleDescriptions[target.record.id];
+ }
 }
 document.addEventListener('click',e=>{
- const ref=e.target.closest('[data-knowledge-record]');if(ref){e.preventDefault();followKnowledgeReference(ref.dataset.knowledgeRecord);return}
- const b=e.target.closest('[data-knowledge-method],[data-knowledge-node]');if(!b)return;
- if(b.closest('dialog')&&$('detail').open)$('detail').close();
- openKnowledge(b.dataset.knowledgeMethod?{method:Number(b.dataset.knowledgeMethod)}:{node:b.dataset.knowledgeNode});
+ const ref=e.target.closest('[data-knowledge-record]');if(ref){e.preventDefault();selectKnowledge(ref.dataset.knowledgeRecord);return}
+ const b=e.target.closest('[data-knowledge-method]');
+ if(b)openKnowledge({method:Number(b.dataset.knowledgeMethod)});
 });
 function renderHome(){
- const h=$('home');h.innerHTML='<div class="atlas-hero"><div><div class="tag">RESEARCH · STATISTICS · MATHEMATICS</div><h1>从机器人实验出发，<br><em>追溯数学的本质。</em></h1><p>连接实验问题、统计推断与底层数学结构。</p><div class="actions" id="homeActions"></div></div><svg viewBox="0 0 300 210" role="img" aria-label="实验与数学关系示意"><g fill="none" stroke="currentColor" opacity=".55"><ellipse cx="150" cy="105" rx="130" ry="65" transform="rotate(-25 150 105)"/><ellipse cx="150" cy="105" rx="110" ry="49" transform="rotate(25 150 105)"/><ellipse cx="150" cy="105" rx="78" ry="78"/></g><circle cx="150" cy="105" r="34" fill="var(--surface)" stroke="currentColor"/><text x="150" y="117" text-anchor="middle" fill="currentColor" font-size="36">∑</text><g fill="currentColor" font-size="13"><text x="30" y="63">实验</text><text x="231" y="55">统计</text><text x="40" y="170">概率</text><text x="240" y="166">推断</text></g></svg></div><h2>从实验问题开始</h2><div class="atlas-cards" id="homeCards"></div>';
- $('homeActions').append(makeButton('探索实验方法 →',()=>view('guide'),'primary'),makeButton('浏览数学知识',()=>openKnowledge(nullScope()),'secondary'));
- for(const [title,desc,ids] of [['估计与不确定性','成功率及差值的置信区间',[1,3]],['模型差异与检验','独立、配对与嵌套模型比较',[2,8,9]],['训练规模与趋势','示范量与相关实验数据',[4,5]],['实验结构与稳定性','区块、种子及位置效应',[6,7,10]]]){const card=document.createElement('section');card.className='panel atlas-card';card.innerHTML='<h2>'+esc(title)+'</h2><p>'+esc(desc)+'</p>';for(const i of ids)card.append(makeButton('M'+i+' · '+methods[i-1][0],()=>selectMethod(i),'secondary'));$('homeCards').append(card)}
+ $('home').innerHTML=`
+  <div class="observatory">
+   <div class="intro">
+    <div class="ornament">Robot Statistics Lab</div>
+    <h1>机器人实验统计</h1>
+    <p>估计成功率，比较模型表现，探索实验背后的数学。</p>
+    <div class="actions" id="homeActions"></div>
+   </div>
+   <img class="companion" src="orbit.svg" alt="悬浮在云海中的实验助手" width="620" height="480">
+  </div>
+  <h2 class="chapter">选择实验问题</h2>
+  <div id="homeCards"></div>`;
+ $('homeActions').append(makeButton('进入工作台',()=>view('work'),'primary'),makeButton('帮我选方法',()=>view('guide'),'secondary'));
+ const topics=[
+  ['成功率估计','估计成功率与差值区间',[1,3]],
+  ['模型比较','比较独立或配对实验结果',[2,8,9]],
+  ['训练趋势','分析示范量与性能的关系',[4,5]],
+  ['实验稳定性','评估区块、种子与位置效应',[6,7,10]]
+ ];
+ for(const [i,[title,desc,ids]] of topics.entries()){
+  const card=makeButton('',()=>{
+   $('detailBody').innerHTML='<h2 id="conceptTitle">'+esc(title)+'</h2>';
+   $('detailBody').append(...ids.map(methodChoice));
+   $('detail').showModal();
+  },'topic');
+  card.innerHTML='<span class="artifact item-'+i+'" aria-hidden="true"></span><strong>'+esc(title)+'</strong><span>'+esc(desc)+'</span>';
+  $('homeCards').append(card);
+ }
 }
-function nullScope(){return {}}
-const themeButton=$('atlasTheme');function setTheme(v){document.documentElement.dataset.theme=v;themeButton.textContent=v==='dark'?'切换浅色':'切换深色';try{localStorage.setItem('atlas-theme',v)}catch{}}let theme='light';try{theme=localStorage.getItem('atlas-theme')||theme}catch{}setTheme(theme==='dark'?'dark':'light');themeButton.onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');renderHome();renderGuide();renderMap();render();view('home');
+const themeButton=$('atlasTheme');function setTheme(v){document.documentElement.dataset.theme=v;themeButton.title=v==='dark'?'切换浅色':'切换深色';themeButton.setAttribute('aria-label',themeButton.title);try{localStorage.setItem('atlas-theme',v)}catch{}}let theme='light';try{theme=localStorage.getItem('atlas-theme')||theme}catch{}setTheme(theme==='dark'?'dark':'light');themeButton.onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');renderHome();renderGuide();renderMap();render();view('home');
