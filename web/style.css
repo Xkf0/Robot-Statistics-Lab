@@ -207,10 +207,48 @@ body[data-view=map] .shell{padding-top:10px}
 .node:is(.selected,.match) rect{stroke:var(--gold);stroke-width:2.5;fill:color-mix(in srgb,var(--gold) 16%,var(--surface))}
 .node:is(:hover,:focus-visible) rect{stroke:var(--gold);stroke-width:2.5}
 .node.concept:is(:hover,:focus-visible) rect{fill:color-mix(in srgb,var(--tone) 10%,var(--surface))}
-.atlas-root rect,.read-focus rect{fill:#20375c;stroke:#dab67a;stroke-width:2}
+.atlas-root rect{fill:#20375c;stroke:#dab67a;stroke-width:2}
 .atlas-root path{fill:#ffda91}
 .graph-box .atlas-root text,.graph-box .methods-label{font:700 19px var(--serif);letter-spacing:2px}
-.graph-box .atlas-root text,.read-focus text{fill:#fff7de}
+.graph-box .atlas-root text{fill:#fff7de}
+#starField{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at center,#34629e82,transparent 63%),linear-gradient(110deg,#0d1d41c9,#25356688,#0e2041dd),url(night.webp) center 18%/cover,#142546;color:#f6f9ff}
+#starField:before{content:'';position:absolute;inset:0;background:radial-gradient(#fff7d8 1px,transparent 1.5px) 13px 24px/137px 113px,radial-gradient(#a6dfff 1px,transparent 1.5px) 0 0/89px 97px;opacity:.45;z-index:-1}
+.star-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.outgoing{--ray:#74e8ff}.incoming{--ray:#c2acff}.mutual{--ray:#ffda85}
+.star-legend{display:flex;justify-content:center;gap:28px;padding-top:22px;font-size:14px;font-weight:600}
+.cite-kind{display:none;color:var(--ray);font-size:12px;white-space:nowrap}
+.star-legend span{color:var(--ray)}
+#starMap{display:grid;grid-template-columns:30% 24% 30%;justify-content:space-between;align-items:center;min-height:clamp(410px,53vh,640px);padding:32px 3% 46px}
+.central{position:relative;grid-column:2;grid-row:1;text-align:center;background:linear-gradient(120deg,#183561,#12203d);border:1px solid #efcb81;border-radius:16px;padding:22px 12px;box-shadow:0 0 40px #70c6ff44,inset 0 0 0 4px #172a51,inset 0 0 0 5px #dfc2814d}
+.central-context{font-size:12px;color:#ffe1a6;letter-spacing:.06em}
+.astrolabe,.astrolabe:before,.astrolabe:after{position:absolute;aspect-ratio:1;border-radius:50%;border:1px solid #f5d69460;pointer-events:none}
+.astrolabe{width:119%;top:50%;left:50%;transform:translate(-50%,-50%);z-index:-1;background:repeating-conic-gradient(#ffdc9170 0 .5deg,transparent .5deg 6deg);mask:radial-gradient(closest-side,transparent 92%,black 92.5%)}
+.central:before,.central:after{content:'';position:absolute;left:50%;top:50%;width:110%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #b6ebff52;z-index:-1;pointer-events:none}
+.central:after{width:83%;border-color:#ebd3a755}
+.star-left,.star-right{display:grid;gap:24px;grid-row:1;min-width:0}
+.star-left{grid-column:1}.star-right{grid-column:3}
+.satellite{display:flex;align-items:center;gap:8px}
+.star-left .satellite{flex-direction:row-reverse}
+.star-title{flex:1;min-width:0;text-wrap:balance;font-size:15px;line-height:1.55;color:#f6f9ff;background:#142a50da;border:1px solid #aecdf650;border-radius:12px;padding:13px 12px;overflow-wrap:anywhere}
+.central-title{display:block;width:100%;font:700 clamp(17px,1.55vw,24px)/1.5 var(--serif);color:#fff6dd;background:none;padding:8px 0 0;border:0}
+.central-title:after{content:'阅读全文  →';display:block;font:500 13px system-ui;color:#ffe3a9;margin-top:12px}
+.star-pin{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--ray);background:#182f54;padding:0;display:grid;place-items:center;box-shadow:0 0 19px color-mix(in srgb,var(--ray) 28%,transparent)}
+.star-pin:before{content:'';width:23px;height:26px;background:var(--ray);clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%)}
+.satellite:hover .star-title,.star-title:focus-visible{border-color:var(--ray);background:#244572}
+.star-pin:enabled:hover{transform:scale(1.12);box-shadow:0 0 20px var(--ray)}
+#starField button:focus-visible{outline-color:#fff3c8}
+#mapStatus{max-height:180px;overflow:auto}
+.search-star{display:block;width:100%;background:var(--raised);color:var(--ink);text-align:left;margin:3px 0}
+@media(max-width:759px){
+ #starMap{display:flex;flex-direction:column;align-items:stretch;padding:18px 12px;gap:17px}
+ .star-legend,.star-lines{display:none}
+ .central{padding:14px}.astrolabe,.central:before,.central:after{display:none}
+ .star-left,.star-right{gap:12px}
+ .satellite{display:grid;grid-template-columns:38px minmax(0,1fr);gap:1px 9px}
+ .satellite .star-title{font-size:14px;text-align:left;padding:0 0 5px;grid-column:2;grid-row:2;background:none;border:none}
+ .star-pin{width:38px;height:38px;grid-column:1;grid-row:1/3}
+ .cite-kind{display:inline;grid-column:2;grid-row:1}
+}
 @media(max-width:940px){#graphSearch{width:100%}.zoom-tools{margin-left:auto}}
 @media(max-width:1100px){
  nav{margin-right:0}.columns{grid-template-columns:1fr}

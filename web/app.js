@@ -3,7 +3,7 @@ window.MNEMO_IMG_BASE='knowledge/images/';
 const knowledgeState={records:null,selected:null,scope:null,chapter:0,query:''};
 let knowledgePromise=null;
 let current=1,activeView='home',revision=0,last=null,saved={};
-const graphState={scale:1,collapsed:new Set(),query:'',relationMode:'tree',methodMode:'none'};
+const graphState={scale:1,collapsed:new Set(),query:'',relationMode:'tree',methodMode:'none',articleMode:true,focus:'1794499750419.817'};
 const nodeMap=Object.fromEntries(nodes.map(n=>[n[0],n]));const groupMap=Object.fromEntries(groups);const labelMap={a:'A 成功次数',n:'A 总回合数',b:'B 成功次数',t:'B 总回合数',both:'共同成功',aonly:'仅 A 成功',bonly:'仅 B 成功',neither:'共同失败',blocks:'各块成功总数（逗号分隔）',columns:'各位置成功总数（逗号分隔）',reps:'模拟次数',seed:'随机数种子',target:'预先指定的种子 ID（可留空）'};
 function view(v,restoring=false){
  if(!restoring&&v!==activeView){
@@ -61,43 +61,17 @@ async function showNode(id){
   <div class="tag">${esc(groupMap[n[2]])}</div>
   <h1 id="conceptTitle">${esc(n[1])}</h1>
   <div id="nodeReadings"><p role="status">正在加载文章…</p></div>
-  <details class="node-extra"><summary>公式、关联概念与实验方法</summary>
-   <div class="formula">${esc(n[4])}</div>
-   <div id="nodeLinks" class="relation-list"></div>
-   <div id="nodeTools" class="chips"></div>
-  </details>
+  <div class="formula">${esc(n[4])}</div>
  </div>`;
  const list=$('nodeReadings');
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
- const related=new Set(n[5].split(','));
- for(const other of nodes)if(other[5].split(',').includes(id))related.add(other[0]);
- for(const key of related){
-  if(!nodeMap[key])continue;
-  const row=document.createElement('div');row.className='relation-row';
-  const label=nodeMap[key][1];
-  row.append(makeButton(label,()=>showNode(key)));
-  const relation=relationTypes[[id,key].sort().join('|')]||relationTypes[[id,key].sort().reverse().join('|')];
-  if(relation&&relation!==label){
-   const explanation=document.createElement('span');explanation.textContent=relation;row.append(explanation);
-  }
-  $('nodeLinks').append(row);
- }
- methods.forEach(([title],i)=>{
-  if(methodLinks(i+1).includes(id))$('nodeTools').append(makeButton(`M${i+1} ${title} →`,()=>{
-   dialog.close();selectMethod(i+1);
-  }));
- });
  try{await loadKnowledgeData()}catch(error){list.textContent='文章加载失败：'+error.message;return}
  if(!list.isConnected||!dialog.open)return;
  const primary=recordsForNode(id,false);
- const relatedOnly=recordsForNode(id).filter(r=>knowledgeBindings[r.id].parent!==id);
- const main=primary.length?primary:relatedOnly;
+ const main=primary.length?primary:recordsForNode(id);
  list.innerHTML=`<p class="node-intro">${esc(n[3])}</p>`;
- if(!main.length){
-  list.insertAdjacentHTML('beforeend','<p class="hint">该概念暂无独立文章。</p>');
-  return;
- }
+ if(!main.length)return;
  function readingButton(record){
   const button=makeButton('',()=>{
    dialog.close();
@@ -108,13 +82,6 @@ async function showNode(id){
   return button;
  }
  list.append(...main.map(readingButton));
- if(dialog.contains(document.activeElement))list.querySelector('button').focus({preventScroll:true});
- if(primary.length&&relatedOnly.length){
-  const more=document.createElement('details');
-  more.innerHTML=`<summary>其他提到这个概念的文章（${relatedOnly.length}）</summary>`;
-  more.append(...relatedOnly.map(readingButton));
-  list.append(more);
- }
 }
 
 function renderGuide(){$('guide').innerHTML='<div class="hero"><div class="tag">Decision guide</div><h1>方法指南</h1><p>按你的实验条件选择，找到合适的统计方法。</p></div><div class="panel" id="guided"></div><details class="panel"><summary>按实验类型浏览全部方法</summary><div id="guideGrid"></div></details>';
@@ -158,14 +125,15 @@ function guideStep(id){
 function renderMap(){
  $('map').innerHTML=`
   <div class="hero"><div class="tag">Knowledge atlas</div><h1>知识图谱</h1>
-   <p id="mapHint">点击概念选择文章，点击分支收起或展开。</p>
+   <p id="mapHint">点标题阅读，点星标切换中心文章。</p>
   </div>
   <section class="panel map-panel">
    <div class="toolbar">
-    <input type="search" id="graphSearch" placeholder="搜索概念，如 Wilson" aria-label="搜索图谱">
-    <button id="toggleRefs" class="secondary">文章引用图</button>
-    <button id="mapOptions" class="secondary" aria-expanded="false" aria-controls="mapFilters">显示选项</button>
-    <div class="zoom-tools">
+    <input type="search" id="graphSearch" placeholder="搜索文章，如 Wilson" aria-label="搜索图谱">
+    <button id="starBack" class="secondary" hidden>← 返回上一张星图</button>
+    <button id="toggleRefs" class="secondary">查看概念图</button>
+    <button id="mapOptions" class="secondary" aria-expanded="false" aria-controls="mapFilters" hidden>显示选项</button>
+    <div class="zoom-tools" hidden>
      <button id="zoomOut" aria-label="缩小">−</button><button id="zoomIn" aria-label="放大">＋</button>
      <button id="fit">重置视野</button><button id="overview">全图概览</button>
     </div>
@@ -177,17 +145,23 @@ function renderMap(){
     <span class="hint">虚线表示概念关联，不代表推导方向。</span>
    </div>
    <p id="mapStatus" role="status"></p>
-   <div class="graph-box" id="graphBox"><svg id="graphSvg" xmlns="http://www.w3.org/2000/svg" aria-label="知识图谱"><g id="viewport"></g></svg></div>
+   <div id="starField">
+    <svg class="star-lines" aria-hidden="true"></svg>
+    <div class="star-legend"><span class="outgoing">→ 本文引用</span><span class="incoming">← 引用本文</span><span class="mutual">↔ 相互引用</span></div>
+    <div id="starMap"></div>
+   </div>
+   <div class="graph-box" id="graphBox" hidden><svg id="graphSvg" xmlns="http://www.w3.org/2000/svg" aria-label="概念图"><g id="viewport"></g></svg></div>
   </section>`;
  const box=$('graphBox');
+ $('starBack').onclick=()=>history.back();
  $('graphSearch').oninput=e=>{
   graphState.query=e.target.value.trim().toLowerCase();
-  if(!graphState.articleMode){
+  if(graphState.articleMode)drawArticleGraph();
+  else{
    for(const [id,name,group] of nodes)if(graphState.query&&matchesGraph(id,name))graphState.collapsed.delete(group);
+   resetGraph();
+   box.querySelector('.node.match')?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
-  resetGraph();
-  const match=box.querySelector('.node.match');
-  if(match)match.scrollIntoView({block:'nearest',inline:'nearest'});
  };
  $('mapOptions').onclick=()=>{
   $('mapFilters').hidden=!$('mapFilters').hidden;
@@ -198,14 +172,19 @@ function renderMap(){
  $('fit').onclick=()=>resetGraph();
  $('overview').onclick=()=>resetGraph(true);
  $('toggleRefs').onclick=()=>{
-  const refs=graphState.articleMode=!graphState.articleMode;
+  graphState.articleMode=!graphState.articleMode;
   graphState.query=$('graphSearch').value='';
-  $('graphSearch').placeholder=refs?'搜索文章标题':'搜索概念，如 Wilson';
-  $('toggleRefs').textContent=refs?'返回概念图':'文章引用图';
-  $('mapHint').textContent=refs?'点击中间的文章阅读，点击两侧文章查看它的引用关系。':'点击概念选择文章，点击分支收起或展开。';
-  if(!$('mapFilters').hidden)$('mapOptions').click();
+  const refs=graphState.articleMode;
+  $('graphSearch').placeholder=refs?'搜索文章，如 Wilson':'搜索概念，如 Wilson';
+  $('toggleRefs').textContent=refs?'查看概念图':'查看引用图';
+  $('mapHint').textContent=refs?'点标题阅读，点星标切换中心文章。':'点击概念查看解释，点击分支收起或展开。';
   $('mapOptions').hidden=refs;
-  box.classList.toggle('references',refs);
+  $('starBack').hidden=!refs||!history.state?.previousStar;
+  $('starField').hidden=!refs;
+  $('graphBox').hidden=refs;
+  document.querySelector('#map .zoom-tools').hidden=refs;
+  $('mapFilters').hidden=true;
+  $('mapOptions').setAttribute('aria-expanded','false');
   resetGraph();
  };
  $('graphRelations').onchange=e=>{graphState.relationMode=e.target.value;drawGraph()};
@@ -226,11 +205,12 @@ function renderMap(){
  };
  box.onpointermove=e=>{if(drag)box.scrollTo(drag.x-e.clientX,drag.y-e.clientY)};
  box.onpointerup=box.onpointercancel=()=>drag=null;
+ new ResizeObserver(connectStars).observe($('starMap'));
  let previousWidth=0;
  new ResizeObserver(()=>{
-  if(activeView!=='map'||box.clientWidth===previousWidth)return;
+  if(activeView!=='map'||!box.clientWidth||box.clientWidth===previousWidth)return;
   previousWidth=box.clientWidth;
-  $('fit').click();
+  resetGraph();
  }).observe(box);
 }
 function resetGraph(overview=false){
@@ -266,9 +246,10 @@ function bindGraphNode(el,go){
 }
 function drawGraph(){
  const box=$('graphBox');
+ if(!$('viewport'))return;
+ if(graphState.articleMode){drawArticleGraph();return}
  if(!box?.clientWidth)return;
  $('mapStatus').textContent='';
- if(graphState.articleMode){drawArticleGraph();return}
  const {query,collapsed,conceptFocus,relationMode,methodMode}=graphState;
  const columns=box.clientWidth<660?1:box.clientWidth<1040?2:3;
  const colWidth=390,width=columns*colWidth,centers=new Map();
@@ -349,41 +330,102 @@ function drawGraph(){
   }
  }));
 }
+function branchArticles(branch){
+ return nodes.filter(n=>n[2]===branch).flatMap(n=>recordsForNode(n[0],false));
+}
+function chooseStar(id){
+ if(id!==graphState.focus){
+  savePosition();
+  history.pushState({view:'map',star:id,previousStar:graphState.focus},'');
+ }
+ graphState.focus=id;
+ graphState.query=$('graphSearch').value='';
+ $('mapStatus').replaceChildren();
+ drawArticleGraph();
+ $('map').scrollIntoView({block:'start'});
+ document.querySelector('#starMap .central-title')?.focus({preventScroll:true});
+}
 function drawArticleGraph(){
- const viewport=$('viewport');
+ const map=$('starMap'),status=$('mapStatus');
  if(!referenceIndex.size){
-  viewport.replaceChildren();
-  $('mapStatus').textContent='正在加载文章…';
-  loadKnowledgeData().then(()=>{if(activeView==='map'&&graphState.articleMode)drawGraph()})
-   .catch(e=>{$('mapStatus').textContent='加载失败：'+e.message});
+  status.textContent='正在加载文章…';
+  loadKnowledgeData().then(()=>{if(activeView==='map'&&graphState.articleMode)drawArticleGraph()})
+   .catch(e=>{status.textContent='加载失败：'+e.message});
   return;
  }
- const ids=[...referenceIndex.keys()],q=graphState.query;
- const searchHit=q&&ids.find(id=>knowledgeLabel(referenceIndex.get(id).record).toLowerCase().includes(q));
- if(q&&!searchHit){viewport.replaceChildren();$('mapStatus').textContent='未找到匹配的文章';return}
- const score=id=>{const v=referenceIndex.get(id);return Math.min(v.out.size,v.inc.size)*3+v.out.size+v.inc.size};
- const focus=searchHit||graphState.focus||ids.sort((a,b)=>score(b)-score(a))[0];
- graphState.focus=focus;
- const v=referenceIndex.get(focus),width=1050,height=Math.max(380,Math.max(v.out.size,v.inc.size)*66+100),center={x:370,y:height/2-35,w:310,h:70};const entries=[{id:focus,p:center,key:'focus'}];const rows=[['out',20],['inc',750]];
- let svg='<defs><marker id="atlas-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="context-stroke"/></marker></defs>';
- for(const [key,x] of rows){const list=[...v[key]],label=key==='out'?'本文引用':'引用本文';svg+='<text x="'+(x+140)+'" y="27" text-anchor="middle" font-size="16" font-weight="600" fill="var(--'+key+')">'+label+' · '+list.length+'</text>';if(!list.length)svg+='<text x="'+(x+140)+'" y="'+height/2+'" text-anchor="middle" fill="var(--muted)">暂无记录</text>';list.forEach((id,i)=>{const p={x,y:height/2-(list.length-1)*33+i*66-25,w:280,h:50};entries.push({id,p,key});const left=key==='out',cx=left?center.x:center.x+center.w,px=left?p.x+p.w:p.x;const a=left?[cx,height/2]:[px,p.y+25],b=left?[px,p.y+25]:[cx,height/2];svg+='<path d="M'+a.join(' ')+' C'+((a[0]+b[0])/2)+' '+a[1]+' '+((a[0]+b[0])/2)+' '+b[1]+' '+b.join(' ')+'" fill="none" stroke="var(--'+key+')" stroke-width="1.8" marker-end="url(#atlas-arrow)"/>'})}
- for(const {id,p,key} of entries){const title=knowledgeLabel(referenceIndex.get(id).record),chars=Array.from(title),limit=key==='focus'?19:17,lines=[chars.slice(0,limit).join(''),chars.slice(limit,limit*2).join('')+(chars.length>limit*2?'…':'')].filter(Boolean);svg+='<g class="node" role="button" tabindex="0" data-article="'+esc(id)+'"><title>'+esc(title)+'</title><rect x="'+p.x+'" y="'+p.y+'" width="'+p.w+'" height="'+p.h+'" rx="8" fill="var(--surface)" stroke="var(--'+(key==='focus'?'accent':key)+')" stroke-width="'+(key==='focus'?2:1)+'"/>'+lines.map((line,i)=>'<text x="'+(p.x+p.w/2)+'" y="'+(p.y+p.h/2+(i-(lines.length-1)/2)*18+5)+'" text-anchor="middle" fill="var(--ink)" font-size="14">'+esc(line)+'</text>').join('')+'</g>'}
- viewport.innerHTML=svg;
- graphState.contentHeight=height;graphState.contentWidth=width;
- sizeGraph();
- viewport.querySelectorAll('[data-article]').forEach(el=>{
-  const current=el.dataset.article===focus;
-  if(current)el.classList.add('read-focus');
-  el.setAttribute('aria-label',(current?'阅读：':'查看引用：')+knowledgeLabel(referenceIndex.get(el.dataset.article).record));
-  bindGraphNode(el,()=>{
-   if(current){openKnowledge({record:focus});return}
-   graphState.focus=el.dataset.article;
-   graphState.query=$('graphSearch').value='';
-   resetGraph();
-  });
- });
- const box=$('graphBox');
- box.scrollTo((box.scrollWidth-box.clientWidth)/2,(box.scrollHeight-box.clientHeight)/2);
+ const previous=referenceIndex.get(history.state?.previousStar);
+ $('starBack').hidden=!previous;
+ $('starBack').title=previous?knowledgeLabel(previous.record):'';
+ const articles=groups.flatMap(([branch])=>branchArticles(branch));
+ const q=graphState.query;
+ status.replaceChildren();
+ if(q){
+  const hits=articles.filter(r=>[knowledgeLabel(r),articleDescriptions[r.id],primaryConcept(r)[1]].some(s=>s?.toLowerCase().includes(q)));
+  hits.sort((a,b)=>Number(knowledgeLabel(b).toLowerCase().includes(q))-Number(knowledgeLabel(a).toLowerCase().includes(q)));
+  if(!hits.length)status.textContent='没有匹配的文章';
+  else status.append(...hits.map(r=>{
+   const b=makeButton(knowledgeLabel(r),()=>chooseStar(String(r.id)),'search-star');
+   b.dataset.article=String(r.id);return b;
+  }));
+ }
+ const focus=referenceIndex.has(graphState.focus)?graphState.focus:articles[0]?.id;
+ if(!focus)return;
+ graphState.focus=String(focus);
+ const {out,inc,record}=referenceIndex.get(graphState.focus),sides=[[],[]];
+ for(const r of articles){
+  const id=String(r.id),forward=out.has(id),backward=inc.has(id);
+  if(!forward&&!backward)continue;
+  sides[Number(!forward)].push({id,kind:forward?(backward?'mutual':'outgoing'):'incoming'});
+ }
+ while(Math.abs(sides[0].length-sides[1].length)>1){
+  const larger=Number(sides[1].length>sides[0].length);
+  sides[1-larger].unshift(sides[larger].pop());
+ }
+ const section=primaryConcept(record),center=document.createElement('section');
+ center.className='central';
+ center.innerHTML='<div class="astrolabe" aria-hidden="true"></div><span class="central-context">'+esc(groupMap[section[2]]+' / '+section[1])+'</span>';
+ const centralButton=makeButton(knowledgeLabel(record),()=>openKnowledge({record:graphState.focus}),'star-title');
+ centralButton.classList.add('central-title');centralButton.dataset.article=graphState.focus;
+ centralButton.title=articleDescriptions[graphState.focus]||knowledgeLabel(record);
+ center.append(centralButton);
+ map.replaceChildren(center);
+ for(const [index,entries] of sides.entries()){
+  const lane=document.createElement('div');lane.className=index?'star-right':'star-left';
+  for(const {id,kind} of entries){
+   const record=referenceIndex.get(id).record,row=document.createElement('div');
+   row.className='satellite '+kind;
+   const star=makeButton('',()=>chooseStar(id),'star-pin');
+   star.title='以此文为中心';
+   star.setAttribute('aria-label','以《'+knowledgeLabel(record)+'》为中心查看引用');
+   const title=makeButton(knowledgeLabel(record),()=>openKnowledge({record:id}),'star-title');
+   title.dataset.article=id;title.title=articleDescriptions[id]||knowledgeLabel(record);
+   const badge=document.createElement('span');
+   badge.className='cite-kind';
+   badge.textContent={outgoing:'本文引用',incoming:'引用本文',mutual:'互引'}[kind];
+   title.setAttribute('aria-description',badge.textContent);
+   row.append(star,title,badge);lane.append(row);
+  }
+  map.append(lane);
+ }
+ connectStars();
+}
+function connectStars(){
+ const map=$('starMap'),field=$('starField'),center=map.querySelector('.central');
+ if(!field||!map.clientWidth||!center)return;
+ const bounds=field.getBoundingClientRect(),origin=center.getBoundingClientRect(),paths=[];
+ if(getComputedStyle(map).display==='flex'){field.querySelector('svg').replaceChildren();return}
+ for(const row of map.querySelectorAll('.satellite')){
+  const pin=row.querySelector('.star-pin').getBoundingClientRect();
+  const x=pin.left+pin.width/2-bounds.left,y=pin.top+pin.height/2-bounds.top,left=x<bounds.width/2;
+  const sx=(left?origin.left:origin.right)-bounds.left,sy=origin.top+origin.height/2-bounds.top;
+  const color=getComputedStyle(row).getPropertyValue('--ray').trim(),kind=row.classList;
+  const middleX=(sx+x)/2,middleY=(sy+y)/2;
+  const d=`M${sx} ${sy} C${middleX} ${sy} ${middleX} ${y} ${x} ${y}`;
+  const angle=Math.atan2(2*(y-sy),x-sx)*180/Math.PI;
+  const arrow=reverse=>'<path transform="translate('+middleX+' '+middleY+') rotate('+(angle+(reverse?180:0))+')" d="M1 -4L10 0 1 4Z" fill="'+color+'"/>';
+  paths.push('<g><path d="'+d+'" stroke="'+color+'" fill="none" stroke-width="1.6" opacity=".8"/>'+(kind.contains('incoming')?'':arrow(false))+(kind.contains('outgoing')?'':arrow(true))+'</g>');
+ }
+ field.querySelector('.star-lines').innerHTML=paths.join('');
 }
 function renderRoutes(){const div=$('reasonRoutes');for(const [title,path] of methodRoutes[current-1]){const route=document.createElement('div');route.className='route';const h=document.createElement('h3');h.textContent=title;route.append(h);const row=document.createElement('div');row.className='chips';path.split(',').forEach((id,i)=>{if(i){const arrow=document.createElement('span');arrow.textContent='→';row.append(arrow)}if(nodeMap[id])row.append(makeButton(nodeMap[id][1],()=>showNode(id)))});route.append(row);div.append(route)}}
 function renderFormula(){const target=$('methodFormula');if(window.MathJax?.tex2svgPromise){window.MathJax.tex2svgPromise(methodLatex[current-1],{display:true}).then(svg=>{if(target.isConnected){target.textContent='';target.append(svg)}}).catch(()=>{})}else if(window.MathJax?.startup?.promise){window.MathJax.startup.promise.then(()=>{if(target.isConnected)renderFormula()})}}
@@ -495,7 +537,8 @@ function shelfState(){
 }
 function savePosition(){
  const shelf=activeView==='library'?shelfState():null;
- history.replaceState({...history.state,view:activeView,scroll:scrollY,shelf},'');
+ const star=activeView==='map'&&graphState.articleMode?graphState.focus:null;
+ history.replaceState({...history.state,view:activeView,scroll:scrollY,shelf,star},'');
 }
 history.scrollRestoration='manual';
 window.addEventListener('popstate',async e=>{
@@ -503,6 +546,11 @@ window.addEventListener('popstate',async e=>{
  if(!entry?.view)return;
  if($('detail').open)$('detail').close();
  if(entry.shelf)Object.assign(knowledgeState,entry.shelf);
+ if(entry.star){
+  graphState.focus=entry.star;
+  graphState.query=$('graphSearch').value='';
+  if(!graphState.articleMode)$('toggleRefs').click();
+ }
  await view(entry.view,true);
  if(activeView===entry.view)window.scrollTo(0,entry.scroll||0);
 });
@@ -587,7 +635,7 @@ function renderList(){
   rows=methodReadings(scoped);
  }else{
   const [branch]=groups[chapter];
-  rows=nodes.filter(n=>n[2]===branch).flatMap(n=>recordsForNode(n[0],false));
+  rows=branchArticles(branch);
  }
  $('chapters').hidden=!!(scoped||term);
  Array.from($('chapters').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===chapter)));
