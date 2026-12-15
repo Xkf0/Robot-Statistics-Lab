@@ -60,6 +60,8 @@ try:
                 page.screenshot(path=str(OUT/f'stats-lab-M{i+1}.png'),full_page=True)
         page.locator('nav button[data-view=map]').click()
         page.wait_for_selector('#starMap .central-title')
+        assert page.locator('.central-title').get_attribute('data-article')=='1796795867703.702'
+        assert '机器人实验统计' in page.locator('.central-title').inner_text()
         page.locator('#toggleRefs').click()
         page.locator('#mapOptions').click()
         page.locator('#collapse').click()

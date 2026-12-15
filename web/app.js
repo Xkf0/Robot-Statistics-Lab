@@ -3,7 +3,7 @@ window.MNEMO_IMG_BASE='knowledge/images/';
 const knowledgeState={records:null,selected:null,scope:null,chapter:0,query:''};
 let knowledgePromise=null;
 let current=1,activeView='home',revision=0,last=null,saved={};
-const graphState={scale:1,collapsed:new Set(),query:'',relationMode:'tree',methodMode:'none',articleMode:true,focus:'1794499750419.817'};
+const graphState={scale:1,collapsed:new Set(),query:'',relationMode:'tree',methodMode:'none',articleMode:true,focus:'1796795867703.702'};
 const nodeMap=Object.fromEntries(nodes.map(n=>[n[0],n]));const groupMap=Object.fromEntries(groups);const labelMap={a:'A 成功次数',n:'A 总回合数',b:'B 成功次数',t:'B 总回合数',both:'共同成功',aonly:'仅 A 成功',bonly:'仅 B 成功',neither:'共同失败',blocks:'各块成功总数（逗号分隔）',columns:'各位置成功总数（逗号分隔）',reps:'模拟次数',seed:'随机数种子',target:'预先指定的种子 ID（可留空）'};
 function view(v,restoring=false){
  if(!restoring&&v!==activeView){
