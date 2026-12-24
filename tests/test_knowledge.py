@@ -8,9 +8,8 @@ class Knowledge(unittest.TestCase):
     def test_bundle(self):
         data=json.loads((KNOWLEDGE/'data'/'mathProblems.json').read_text(encoding='utf-8'))
         records=data['records']
-        self.assertEqual(data['count'],74)
-        self.assertEqual(len(records),74)
-        self.assertEqual(len({str(r['id']) for r in records}),74)
+        self.assertEqual(data['count'],len(records))
+        self.assertEqual(len({str(r['id']) for r in records}),len(records))
         for r in records:
             self.assertTrue(r.get('indexTitle') or r.get('title'), r.get('id'))
             text=(r.get('solutionText') or '').strip() or (r.get('latexSolutionText') or '').strip()
@@ -31,7 +30,6 @@ class Knowledge(unittest.TestCase):
                     if name and not (KNOWLEDGE/'images'/name).is_file():
                         missing.append(name)
         self.assertEqual(missing,[])
-        self.assertEqual(len(list((KNOWLEDGE/'images').iterdir())),416)
         self.assertTrue((KNOWLEDGE/'renderer'/'mnemo-renderer.js').is_file())
         self.assertTrue((KNOWLEDGE/'renderer'/'mnemo-renderer.css').is_file())
         self.assertTrue((KNOWLEDGE/'renderer'/'katex'/'katex.min.js').is_file())

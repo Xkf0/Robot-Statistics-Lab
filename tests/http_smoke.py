@@ -15,7 +15,7 @@ try:
         with urllib.request.urlopen(req,timeout=5) as r:assert r.status==200 and json.load(r)['charts']
     with urllib.request.urlopen(base+'/knowledge/data/mathProblems.json',timeout=5) as r:
         knowledge=json.load(r)
-    assert len(knowledge['records'])==74
+    assert len(knowledge['records'])==knowledge['count']
     first_image=next(x['file'] for x in knowledge['records'][0]['solutionImages'])
     with urllib.request.urlopen(base+'/knowledge/renderer/mnemo-renderer.js',timeout=5) as r:
         assert b'mnemoRenderRecord' in r.read()
@@ -23,5 +23,5 @@ try:
         assert r.status==200 and r.read()
     with urllib.request.urlopen(base+'/knowledge/images/'+urllib.parse.quote(first_image),timeout=5) as r:
         assert r.status==200 and r.read()
-    print('HTTP static files, 10 API methods and 74 knowledge articles OK')
+    print('HTTP static files, 10 API methods and knowledge articles OK')
 finally:httpd.shutdown();httpd.server_close();thread.join(timeout=3)

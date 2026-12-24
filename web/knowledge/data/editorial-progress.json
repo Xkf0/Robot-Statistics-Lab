@@ -1,12 +1,12 @@
 {
   "sourceRevision": "e0bceb5a02319022016d9062d76efd70a1263aeb",
   "stage": "deep-edit-in-progress",
-  "edited": 74,
-  "total": 74,
+  "edited": 75,
+  "total": 75,
   "verification": "All original body display equations, fenced interactive blocks, and image markup retained verbatim; source record IDs unchanged. Text edited in two passes. Mathematical and browser review not yet complete.",
   "totals": {
     "before": 204014,
-    "after": 243344,
+    "after": 246676,
     "critical": 1492,
     "missingInline": 0,
     "remainingChat": 0
@@ -250,7 +250,7 @@
       "id": "1794990427932.2131",
       "title": "Pearson 残差与卡方贡献项",
       "before": 1364,
-      "after": 2004,
+      "after": 2084,
       "missingInline": 0,
       "originalCritical": 6,
       "remainingChat": 0
@@ -331,7 +331,7 @@
       "id": "1795663558497.4387",
       "title": "似然比统计量、极端性与 p 值",
       "before": 2357,
-      "after": 2769,
+      "after": 2850,
       "missingInline": 0,
       "originalCritical": 19,
       "remainingChat": 0
@@ -529,7 +529,7 @@
       "id": "1795861278012.0151",
       "title": "区块内置换检验的条件化原理",
       "before": 3111,
-      "after": 3275,
+      "after": 3361,
       "missingInline": 0,
       "originalCritical": 14,
       "remainingChat": 0
@@ -664,7 +664,7 @@
       "id": "1796660086094.825",
       "title": "Pearson 卡方与区块置换：对比实验与精确计算",
       "before": 9023,
-      "after": 9265,
+      "after": 9342,
       "missingInline": 0,
       "originalCritical": 44,
       "remainingChat": 0
@@ -673,13 +673,22 @@
       "id": "1796795867703.702",
       "title": "机器人实验统计：M1–M10 方法选择与统一框架",
       "before": 8240,
-      "after": 8518,
+      "after": 8588,
       "missingInline": 0,
       "originalCritical": 20,
       "remainingChat": 0
+    },
+    {
+      "id": "1796905200000.431",
+      "title": "M6 与 M10：两个模型都偏科，偏的是同一科吗？",
+      "before": 0,
+      "after": 2938,
+      "missingInline": 0,
+      "originalCritical": 0,
+      "remainingChat": 0
     }
   ],
-  "inlineImageReferences": 59,
+  "inlineImageReferences": 62,
   "missingInlineImages": [],
   "restoredImages": [
     {
@@ -708,7 +717,7 @@
     }
   ],
   "crossReferences": {
-    "total": 227,
+    "total": 237,
     "edges": [
       {
         "from": "1794494229017.0454",
@@ -1617,6 +1626,46 @@
       {
         "from": "1796795867703.702",
         "to": "1795861278012.0151"
+      },
+      {
+        "from": "1796905200000.431",
+        "to": "1794990427932.2131"
+      },
+      {
+        "from": "1794990427932.2131",
+        "to": "1796905200000.431"
+      },
+      {
+        "from": "1796905200000.431",
+        "to": "1795861278012.0151"
+      },
+      {
+        "from": "1795861278012.0151",
+        "to": "1796905200000.431"
+      },
+      {
+        "from": "1796905200000.431",
+        "to": "1796795867703.702"
+      },
+      {
+        "from": "1796795867703.702",
+        "to": "1796905200000.431"
+      },
+      {
+        "from": "1796905200000.431",
+        "to": "1796660086094.825"
+      },
+      {
+        "from": "1796660086094.825",
+        "to": "1796905200000.431"
+      },
+      {
+        "from": "1796905200000.431",
+        "to": "1795663558497.4387"
+      },
+      {
+        "from": "1795663558497.4387",
+        "to": "1796905200000.431"
       }
     ]
   },

@@ -44,6 +44,16 @@ def main():
             old = json.loads(ids_path.read_text(encoding='utf-8'))
             ids = [str(r['id']) for r in old['records']]
             by_id = {str(r['id']): r for r in stats}
+            for record in old['records']:
+                key = str(record['id'])
+                if record.get('localArticle'):
+                    by_id[key] = record
+                elif record.get('localReading') and key in by_id:
+                    target = by_id[key]
+                    suffix = record['localReading']
+                    if suffix not in target['latexSolutionText']:
+                        target['latexSolutionText'] += suffix
+                    target['localReading'] = suffix
             missing = [i for i in ids if i not in by_id]
             if missing:
                 raise SystemExit(f'live data is missing {len(missing)} curated IDs: {missing[:10]}')

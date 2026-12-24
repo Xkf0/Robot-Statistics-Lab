@@ -18,6 +18,9 @@
 
 .mnemo-record a.knowledge-ref{color:#087c72;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;font-weight:600;cursor:pointer}.mnemo-record a.knowledge-ref:hover{background:#e0f2ed;text-decoration-style:solid}.knowledge-backlinks{margin-top:16px}.knowledge-backlinks h3{font-size:14px;margin-top:0}
 
+/* Safari can lose KaTeX's table baseline when zoom shrinks the spacer below 1px. */
+.katex .vlist-s{line-height:2px}
+
 /* Editorial reader: readable contrast, table spacing and responsive controls. */
 .knowledge-article .mnemo-record .latex-content{color:#263442;line-height:1.85;font-size:16px}
 .knowledge-article .mnemo-title{font-size:24px;color:#172b39;line-height:1.45}

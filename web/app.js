@@ -30,11 +30,33 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 function selectMethod(id){current=id;view('work');render();window.scrollTo(0,0)}
 function makeButton(text,handler,cls='chip'){let b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=handler;return b}
 function renderMenu(){const holder=$('menu');holder.innerHTML='';for(const cat of [...new Set(methods.map(m=>m[2]))]){let div=document.createElement('div');div.className='group-label';div.textContent=cat;holder.append(div);methods.forEach((m,i)=>{if(m[2]!==cat)return;let b=makeButton('',()=>selectMethod(i+1),'method'+(current===i+1?' active':''));b.innerHTML=`<span>M${String(i+1).padStart(2,'0')}</span>${esc(m[0])}`;holder.append(b)})}}
-function field(k,v){if(k==='rows'){let header=current===8?'种子,预算,成功,总数':current===4||current===5?'区块ID,示范数,成功,总数':current===6?'成功,总数 或 预算,成功,总数':'成功,总数';return `<label class="full">实验数据 · ${header}<textarea name="rows" spellcheck="false" aria-label="实验数据">${esc(v)}</textarea><span class="hint">每行一组，使用逗号分隔；可从表格复制制表符分隔数据。</span></label>`}return `<label class="${typeof v==='string'?'full':''}">${labelMap[k]||k}<input name="${k}" type="${typeof v==='number'?'number':'text'}" ${typeof v==='number'?'step="1" required':''} value="${esc(v)}"></label>`}
-function render(){renderMenu();const m=methods[current-1];const data=saved[current]||{...m[6],confidence:95};$('work').innerHTML=`
+const selectedExamples={};
+function activeExample(id){return reportExamples[id][selectedExamples[id]]}
+function field(k,v){
+ const report=activeExample(current);
+ if(k==='rows'){
+  const headers={4:'区块ID,示范数,成功,总数',5:'区块ID,示范数,成功,总数',6:'成功,总数 或 预算,成功,总数',8:'种子,预算,成功,总数'};
+  if(report){headers[4]=headers[5]='点位,版本编号,成功,总数';headers[8]='网格行或列,版本,成功,总数'}
+  return `<label class="full">实验数据 · ${headers[current]||'成功,总数'}<textarea name="rows" spellcheck="false" aria-label="实验数据">${esc(v)}</textarea><span class="hint">每行一组，使用逗号分隔；可从表格复制制表符分隔数据。</span></label>`;
+ }
+ const label=report&&k==='target'?'指定网格行或列（可留空）':labelMap[k]||k;
+ return `<label class="${typeof v==='string'?'full':''}">${label}<input name="${k}" type="${typeof v==='number'?'number':'text'}" ${typeof v==='number'?'step="1" required':''} value="${esc(v)}"></label>`
+}
+function render(){renderMenu();const example=activeExample(current);
+ const m=[...methods[current-1]];
+ if(example && [4,5].includes(current)){
+  m[0]=current===4?'Logistic 回归 · 两版本对比':'GEE · 两版本对比';
+  m[1]='版本 1 和版本 2 在相同位置上的表现有差别吗？';
+  m[3]='相同位置、重复测试，版本作为分组变量';
+ }
+ if(example && current===7){m[0]='多组精确同质性';m[1]='各组成功率一样吗？';m[3]='独立分组，固定各组测试次数和总成功数'}
+ if(example && current===8){m[0]='版本与网格位置效应';m[1]='控制模型版本后，位置还与成功率有关吗？';m[3]='位置和版本作为分类变量；模型须可估计'}
+ const data=saved[current]||{...(example?.data||m[6]),confidence:95};$('work').innerHTML=`
   <div class="hero atlas-method-hero"><div class="tag">METHOD ${String(current).padStart(2,'0')} / ${m[2]}</div><h1>${esc(m[0])}</h1><p class="question">${esc(m[1])}</p></div>
   <div class="columns atlas-work-columns">
   <div class="panel atlas-input-panel"><h2>实验数据</h2><p class="hint">适用条件：${esc(m[3])}</p>
+  <label class="full">具身取放实验示例<select id="reportExample"><option value="">原始教学示例</option>${reportExamples[current].map((x,i)=>`<option value="${i}" ${i===selectedExamples[current]?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label>
+  ${activeExample(current)?`<p class="hint"><a href="https://seer-group.feishu.cn/wiki/PkYCwgTeqi1Dvhkr94mcsPT6nWh" target="_blank" rel="noreferrer">具身取放实验报告</a> · ${esc(activeExample(current).source)}</p>`:''}
   <form id="experiment">
   <div class="formgrid">${Object.entries(data).filter(([k])=>k!=='confidence').map(([k,v])=>field(k,v)).join('')}${[1,3,4,5,9].includes(current)?`<label class="full">置信水平<select name="confidence">${[90,95,99].map(x=>`<option value="${x}" ${x==data.confidence?'selected':''}>${x}%</option>`).join('')}</select></label>`:''}</div>
   <div class="actions"><button type="submit">计算分析</button><button type="button" id="reset" class="secondary">恢复示例</button></div>${current===5?'<p class="hint">同一区块 ID 的行将合并得分；不同 ID 被视为独立聚类。</p>':''}</form></div>
@@ -43,11 +65,60 @@ function render(){renderMenu();const m=methods[current-1];const data=saved[curre
   <div class="panel knowledge"><div class="panel-head"><h2>数学原理</h2><button type="button" class="secondary" data-knowledge-method="${current}">了解计算原理 →</button></div><div class="formula math-display" id="methodFormula">${esc(m[4])}</div>
   <details><summary>相关概念与推导路径</summary><div class="chips" id="links"></div><div id="reasonRoutes" class="routes"></div></details></div>`;
 const f=$('experiment');
-f.onsubmit=e=>{e.preventDefault();calculate()};$('reset').onclick=()=>{delete saved[current];render()};$('download').onclick=()=>{if(!last)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(last,null,2)],{type:'application/json'}));a.download=`M${current}-analysis.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+f.onsubmit=e=>{e.preventDefault();calculate()};
+$('reset').onclick=()=>{delete saved[current];render()};
+$('download').onclick=()=>{if(!last)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(last,null,2)],{type:'application/json'}));a.download=`M${current}-analysis.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('reportExample').onchange=e=>{
+ if(e.target.value==='')delete selectedExamples[current];
+ else selectedExamples[current]=Number(e.target.value);
+ delete saved[current];
+ render();
+ $('reportExample').focus({preventScroll:true});
+};
 for(const id of methodLinks(current))if(nodeMap[id])$('links').append(makeButton(nodeMap[id][1],()=>showNode(id)));
 renderRoutes();addInteraction();renderFormula();let timer;f.addEventListener('input',()=>{if(current===10)return;clearTimeout(timer);timer=setTimeout(()=>{if(f.isConnected&&f.checkValidity())calculate()},350)});calculate()}
 function methodLinks(id){return [...new Set([...methods[id-1][5].split(','),...methodRoutes[id-1].flatMap(r=>r[1].split(','))])]}
-async function calculate(){const id=current,token=++revision,f=$('experiment');if(!f||!f.checkValidity())return;const data={};for(const el of f.elements)if(el.name)data[el.name]=el.type==='number'?Number(el.value):el.value;data.confidence=Number(data.confidence||95);saved[id]=data;last=null;$('download').disabled=true;$('result').innerHTML='<p>计算中…</p>';$('charts').innerHTML='';try{const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method:id,data})});const r=await res.json();if(token!==revision||id!==current)return;if(!res.ok)throw Error(r.error||'计算失败');last={method:id,input:data,...r};$('result').innerHTML=`<div class="metrics">${r.metrics.map(([k,v])=>`<div class="metric"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div><div class="note">${esc(r.note)}</div>`;$('download').disabled=false;for(const c of r.charts){const div=document.createElement('div');div.className='panel chart';div.innerHTML=`<h3>${esc(c.title)}</h3>${chart(c)}`;$('charts').append(div)}}catch(e){if(token===revision&&id===current)$('result').innerHTML=`<div class="error">${esc(e.message)}</div>`}}
+function labelReportResult(id,data,r,example){
+ if(id===4||id===5){
+  r.metrics[0][0]='版本 2 对版本 1 的赔率比';
+  r.charts[0].title='两版成功概率';
+  r.charts[0].xLabel='0 为版本 1，1 为版本 2';
+  r.charts[1].title='版本赔率比与置信区间';
+  r.note='赔率比为 1 表示两版无差别。'+(id===5?'同一位置的测试按组计算误差。':'按独立回合计算，可用 M5 对照。');
+ }else if(id===8){
+  const rename=s=>s.replaceAll('预算','版本').replaceAll('种子','网格分组');
+  r.note=rename(r.note);
+  for(const metric of r.metrics)metric[0]=rename(metric[0]);
+  for(const c of r.charts){c.title=rename(c.title);c.labels=c.labels.map(rename)}
+ }else if(example.labels && data.rows===example.data.rows){
+  r.charts[0].labels=example.labels;
+  if(id===6)r.charts[1].labels=example.labels;
+ }
+}
+async function calculate(){
+ const id=current,token=++revision,f=$('experiment');
+ if(!f||!f.checkValidity())return;
+ const data={};
+ for(const el of f.elements)if(el.name)data[el.name]=el.type==='number'?Number(el.value):el.value;
+ data.confidence=Number(data.confidence||95);
+ saved[id]=data;last=null;$('download').disabled=true;
+ $('result').innerHTML='<p>计算中…</p>';$('charts').innerHTML='';
+ try{
+  const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method:id,data})});
+  const r=await res.json();
+  if(token!==revision||id!==current)return;
+  if(!res.ok)throw Error(r.error||'计算失败');
+  const example=activeExample(id);
+  if(example)labelReportResult(id,data,r,example);
+  last={method:id,input:data,...r};
+  $('result').innerHTML=`<div class="metrics">${r.metrics.map(([k,v])=>`<div class="metric"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div><div class="note">${esc(r.note)}</div>`;
+  $('download').disabled=false;
+  for(const c of r.charts){
+   const div=document.createElement('div');div.className='panel chart';
+   div.innerHTML=`<h3>${esc(c.title)}</h3>${chart(c)}`;$('charts').append(div);
+  }
+ }catch(e){if(token===revision&&id===current)$('result').innerHTML=`<div class="error">${esc(e.message)}</div>`}
+}
 function nice(v){return Math.abs(v)<.001&&v!==0?v.toExponential(1):Number(v.toPrecision(3)).toString()}
 function chart(c){const W=600,H=260,L=66,R=20,T=18,B=49;let a=[];const add=s=>a.push(s);const text=(x,y,s,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="11" fill="#637b84">${esc(s)}</text>`;const line=(x,y,X,Y,color='#b9cdca',dash='')=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${color}" ${dash?'stroke-dasharray="5 4"':''}/>`;
 if(c.type==='ci'){const [min,max]=c.domain,X=x=>L+(W-L-R)*(x-min)/(max-min);const rowH=52;let h=70+c.labels.length*rowH;for(let i=0;i<=4;i++){const v=min+(max-min)*i/4;add(line(X(v),10,X(v),h-35));add(text(X(v),h-13,nice(v)))}if(min<0&&max>0)add(line(X(0),10,X(0),h-35,'#c76728','dash'));c.labels.forEach((l,i)=>{const y=30+i*rowH;add(text(L-8,y+4,l,'end'));add(`<line x1="${X(c.intervals[i][0])}" y1="${y}" x2="${X(c.intervals[i][1])}" y2="${y}" stroke="#1b9e87" stroke-width="7" stroke-linecap="round"><title>${esc(c.intervals[i].map(nice).join(' ~ '))}</title></line><circle cx="${X(c.points[i])}" cy="${y}" r="6" fill="#135c59"><title>${nice(c.points[i])}</title></circle>`)});return `<svg role="img" aria-label="${esc(c.title)}" viewBox="0 0 ${W} ${h}">${a.join('')}</svg>`}
@@ -430,8 +501,20 @@ function connectStars(){
 function renderRoutes(){const div=$('reasonRoutes');for(const [title,path] of methodRoutes[current-1]){const route=document.createElement('div');route.className='route';const h=document.createElement('h3');h.textContent=title;route.append(h);const row=document.createElement('div');row.className='chips';path.split(',').forEach((id,i)=>{if(i){const arrow=document.createElement('span');arrow.textContent='→';row.append(arrow)}if(nodeMap[id])row.append(makeButton(nodeMap[id][1],()=>showNode(id)))});route.append(row);div.append(route)}}
 function renderFormula(){const target=$('methodFormula');if(window.MathJax?.tex2svgPromise){window.MathJax.tex2svgPromise(methodLatex[current-1],{display:true}).then(svg=>{if(target.isConnected){target.textContent='';target.append(svg)}}).catch(()=>{})}else if(window.MathJax?.startup?.promise){window.MathJax.startup.promise.then(()=>{if(target.isConnected)renderFormula()})}}
 function addInteraction(){const form=$('experiment');if(current<=3){const wrap=document.createElement('div');wrap.className='slider-area';wrap.innerHTML='<h3>拖动参数 · 观察区间变化</h3>';for(const [k,n] of current===1?[['a','n']]:[['a','n'],['b','t']]){const a=form.elements[k],total=form.elements[n],label=document.createElement('label'),s=document.createElement('input');s.type='range';s.min=0;s.max=Math.max(0,Number(total.value));s.value=a.value;label.textContent=(k==='a'?'A':'B')+' 成功次数';label.append(s);wrap.append(label);s.oninput=()=>{a.value=s.value;a.dispatchEvent(new Event('input',{bubbles:true}))};const sync=()=>{s.max=Math.max(0,Number(total.value));s.value=a.value};a.addEventListener('input',sync);total.addEventListener('input',sync)}form.append(wrap)}
-if(current===10){const wrap=document.createElement('div');wrap.className='slider-area';wrap.innerHTML='<h3>区块内置换 · 单次演示</h3><p class="hint">仅演示一张随机生成的零模型矩阵，不是实际逐回合结果。</p><div id="shufflePreview"></div>';wrap.append(makeButton('重排一次',()=>shufflePreview(),'secondary'));form.append(wrap);shufflePreview()}}
-function shufflePreview(){const f=$('experiment'),target=$('shufflePreview');if(!target)return;try{const block=f.elements.blocks.value.split(',').map(Number),C=f.elements.columns.value.split(',').length;if(!Number.isInteger(C)||C<2||C>30||block.length>40||block.some(v=>!Number.isInteger(v)||v<0||v>C))throw Error('演示需要合法块计数，最多40块和30位置');const counts=Array(C).fill(0);let rows=block.map(b=>{let a=Array.from({length:C},(_,i)=>i);for(let i=C-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}const good=new Set(a.slice(0,b));return '<div class="matrix-row" style="grid-template-columns:repeat('+C+',1fr)">'+Array.from({length:C},(_,i)=>{const ok=good.has(i);if(ok)counts[i]++;return '<i class="'+(ok?'good':'')+'"></i>'}).join('')+'</div>'});target.innerHTML=rows.join('')+'<p class="hint">本次 T = '+counts.reduce((a,b)=>a+b*b,0)+'</p>'}catch(e){target.textContent=e.message}}
+if(current===10){const wrap=document.createElement('div');wrap.className='slider-area';wrap.innerHTML='<h3>区块内置换 · 单次演示</h3><p class="hint">随机生成一张零模型矩阵；不是实验原始逐次记录。</p><div id="shufflePreview"></div>';wrap.append(makeButton('重排一次',()=>shufflePreview(),'secondary'));form.append(wrap);shufflePreview()}}
+function shufflePreview(){
+ const f=$('experiment'),target=$('shufflePreview');if(!target)return;
+ const blocks=f.elements.blocks.value.split(',').map(Number),size=f.elements.columns.value.split(',').length;
+ if(size<2||size>60||blocks.length>60||blocks.some(v=>!Number.isInteger(v)||v<0||v>size)){target.textContent='演示需要合法区块计数（最多60区块、60位置）';return}
+ const counts=Array(size).fill(0);
+ const rows=blocks.map(total=>{
+  const cells=Array.from({length:size},(_,i)=>i<total);
+  for(let i=size-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
+  const marks=cells.map((ok,i)=>{if(ok)counts[i]++;return `<i class="${ok?'good':''}"></i>`});
+  return `<div class="matrix-row" style="gap:${size>30?1:3}px;grid-template-columns:repeat(${size},1fr)">${marks.join('')}</div>`;
+ });
+ target.innerHTML=rows.join('')+`<p class="hint">本次 T = ${counts.reduce((a,b)=>a+b*b,0)}</p>`;
+}
 
 function loadKnowledgeData(){
  if(knowledgeState.records)return Promise.resolve(knowledgeState.records);
@@ -525,6 +608,7 @@ const articleDescriptions={
   "1796054398792.1897": "判断卡方统计量的大小是否超出了随机波动的预期。",
   "1796443612563.3567": "检查反复执行同一个更新步骤是否会收敛到唯一结果。",
   "1796660086094.825": "用同一组实验数据比较卡方近似与区块内重排的结果。",
+  "1796905200000.431": "看两个同样罕见的极端例子，理解为什么 M10 的 p 值一个约为 0.004，另一个却是 1。",
   "1796795867703.702": "按实验设计和想回答的问题，在十种统计方法中做选择。"
 };
 // The primary concept determines the shelf. Secondary links belong to the graph.
