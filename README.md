@@ -94,7 +94,7 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 python tests/http_smoke.py
 ```
 
-已验证 19 个 unittest 测试（包括 M1–M10 示例、边界计数、与 SciPy/statsmodels 交叉验证、原文导入 fixture、74 篇知识库数据与 410 张图片完整性、全部 LaTeX 模式与知识树映射）、真实本地 HTTP 静态页面与 10 个 API、图谱节点/关系/路线引用一致性。
+已验证 19 个 unittest 测试（包括 M1–M10 示例、边界计数、与 SciPy/statsmodels 交叉验证、原文导入 fixture、75 篇知识库数据与 395 张图片完整性、全部 LaTeX 模式与知识树映射）、真实本地 HTTP 静态页面与 10 个 API、图谱节点/关系/路线引用一致性。
 
 浏览器测试（需 Playwright 和 Chromium；脚本会自动搜索 Linux 的 `/usr/bin/chromium`、macOS 的 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` 及 Windows 的默认 Chrome 安装路径，找不到时回退到 Playwright 自带的 Chromium，也可用 `CHROMIUM` 指定实际路径）：
 

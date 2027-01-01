@@ -80,3 +80,10 @@
  .reader-bar{padding:7px;gap:6px;font-size:12px}
  .reader-bar button{padding:7px 9px;font-size:12px}
 }
+
+/* Windows CJK fallback and dual-theme boxed diagram frames in KaTeX displays. */
+/* Do NOT set an opaque background on .fbox: KaTeX renders .fbox as a sibling overlay after the box content. */
+.knowledge-article .katex .mord.text,
+.knowledge-article .katex .text{font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC",KaTeX_Main,serif}
+.knowledge-article .latex-content .katex-display .fbox{border-color:#94adc7;border-radius:6px;background:transparent}
+:root[data-theme=dark] .knowledge-article .latex-content .katex-display .fbox{border-color:#5a7599;background:transparent}

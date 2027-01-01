@@ -68,7 +68,10 @@ function _wrapBareFormulaLines(raw) {
     if (/^\s*```/.test(line)) { inFence = !inFence; return line; }
     if (inFence) return line;
     // 多行 $$...$$ / \[...\] 块：块内行一律不动，避免把块内公式行重复包 $（否则会让 $$ 块错位出错）。
-    var dcount = (line.match(/\$\$/g) || []).length + (line.match(/\\\[|\\\]/g) || []).length;
+    // 仅统计 $$ 与奇数个反斜杠引导的 \[ / \]，避免把换行间距命令 \\[3pt] 误判为块定界符。
+    var dcount = (line.match(/\$\$/g) || []).length;
+    var dre = /(\\+)([\[\]])/g, dm;
+    while ((dm = dre.exec(line)) !== null) { if (dm[1].length % 2 === 1) dcount++; }
     if (inDisplay) { if (dcount % 2 === 1) inDisplay = false; return line; }
     if (dcount % 2 === 1) { inDisplay = true; return line; }
     var t = line.trim();
